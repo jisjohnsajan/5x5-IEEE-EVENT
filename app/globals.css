@@ -173,6 +173,14 @@ a {
   width: 22px;
   stroke-width: 1.6;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .music[data-status='loading'] svg {
+    animation: music-loading 0.85s linear infinite;
+  }
+}
+@keyframes music-loading {
+  to { transform: rotate(360deg); }
+}
 .music:hover {
   color: white;
 }

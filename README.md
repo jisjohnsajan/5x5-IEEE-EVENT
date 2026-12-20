@@ -57,7 +57,7 @@ After a production build, `npm run test:concurrent` starts an isolated test serv
 
 ### Event music
 
-Select the speaker button to play the supplied Jingle Bell Jump track. Playback loops at the end of the full track. The button pauses and resumes it. The player requests the MP3 on first use. With the site running locally, use `npm run test:music` to test playback, looping and pause in a muted browser.
+Select the speaker button to play the supplied Jingle Bell Jump track. Playback loops at the end of the full track. The button pauses and resumes it. The player preloads track metadata. A spinner means the track is loading. Tap it again to cancel, or use the retry icon after a network failure. With the site running locally, use `npm run test:music` to test playback, looping and pause in a muted browser.
 
 ### Deadline checks
 

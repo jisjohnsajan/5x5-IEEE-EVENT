@@ -1,50 +1,75 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { Menu, X, Volume2, VolumeX, UserRound } from 'lucide-react'
+import { Menu, X, Volume2, VolumeX, UserRound, LoaderCircle, RotateCw } from 'lucide-react'
 const links = ['Home', 'About', 'Challenges', 'Leaderboard', 'Schedule', 'FAQ']
 function Music() {
   const track = useRef<HTMLAudioElement>(null)
-  const [playing, setPlaying] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const request = useRef(0)
+  const [status, setStatus] = useState<'paused' | 'loading' | 'playing' | 'failed'>('paused')
+  const active = status === 'loading' || status === 'playing'
+
   async function toggleMusic() {
     const audio = track.current
     if (!audio) return
-    if (!audio.paused) {
+    const id = ++request.current
+    if (active || (!audio.paused && !audio.error)) {
       audio.pause()
+      setStatus('paused')
       return
     }
-    setFailed(false)
+
+    setStatus('loading')
     try {
       if (audio.error) audio.load()
       audio.volume = 0.3
       await audio.play()
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError')) setFailed(true)
+      // A tap during buffering can cancel or replace this play request.
+      if (id === request.current && !audio.paused) setStatus('playing')
+    } catch {
+      if (id !== request.current) return
+      audio.pause()
+      setStatus('failed')
     }
   }
-  const label = failed ? 'Retry music' : playing ? 'Mute music' : 'Play music'
+
+  const label = {
+    paused: 'Play music',
+    loading: 'Cancel music playback',
+    playing: 'Pause music',
+    failed: 'Retry music',
+  }[status]
+  const Icon = { paused: VolumeX, loading: LoaderCircle, playing: Volume2, failed: RotateCw }[status]
   return (
     <>
       <audio
         ref={track}
         src="/jingle-bell-jump.mp3"
-        preload="none"
+        preload="metadata"
         loop
-        onPlaying={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onError={() => {
-          setPlaying(false)
-          setFailed(true)
+        onPlaying={({ currentTarget: audio }) => {
+          if (!audio.paused && !audio.error) setStatus('playing')
+        }}
+        onWaiting={({ currentTarget: audio }) => {
+          if (!audio.paused && audio.readyState < 3 && !audio.error) setStatus('loading')
+        }}
+        onPause={({ currentTarget: audio }) => {
+          if (audio.paused && !audio.error)
+            setStatus((previous) => (previous === 'failed' ? previous : 'paused'))
+        }}
+        onError={({ currentTarget: audio }) => {
+          if (audio.error) setStatus('failed')
         }}
       />
       <button
+        type="button"
         className="music"
         title={label + ' - Jingle Bell Jump'}
         aria-label={label}
-        aria-pressed={playing}
+        aria-pressed={active}
+        data-status={status}
         onClick={toggleMusic}
       >
-        {playing ? <Volume2 /> : <VolumeX />}
+        <Icon aria-hidden />
       </button>
     </>
   )
