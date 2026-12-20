@@ -19,6 +19,62 @@
     inset 0 20px 70px #16010461;
   container-type: size;
 }
+.sleigh {
+  position: absolute;
+  right: 3%;
+  bottom: 3%;
+  width: min(27cqw, 61cqh, 435px);
+  z-index: 4;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 5px #300311ad);
+  animation: deliver 5s 0.6s both;
+}
+.sign {
+  transform-origin: 151px 57px;
+  animation: unfurl 5s 0.6s both;
+}
+.sleigh[data-paused='true'],
+.sleigh[data-paused='true'] .sign {
+  animation-play-state: paused;
+}
+@keyframes deliver {
+  0% {
+    transform: translate(125%, -65%) rotate(-9deg);
+  }
+  22% {
+    transform: translate(0, 0) rotate(2deg);
+  }
+  35% {
+    transform: translate(0, -4%);
+  }
+  65% {
+    transform: translate(0, 0);
+    animation-timing-function: ease-in;
+  }
+  100% {
+    transform: translate(-105cqw, -90%) rotate(12deg);
+  }
+}
+@keyframes unfurl {
+  0%,
+  16%,
+  76%,
+  100% {
+    transform: scale(0);
+  }
+  24% {
+    transform: scale(1.04) rotate(2deg);
+  }
+  28%,
+  66% {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sleigh {
+    display: none;
+  }
+}
 .home:before {
   content: '';
   position: absolute;
@@ -277,6 +333,10 @@
   }
 }
 @media (max-width: 860px), (max-aspect-ratio: 1/1) {
+  .sleigh {
+    width: min(67cqw, 34cqh);
+    bottom: 41%;
+  }
   .home {
     width: 94%;
     height: clamp(665px, calc(100svh - var(--header) - 26px), 1080px);

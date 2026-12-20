@@ -11,6 +11,7 @@ import {
   Snowflake,
 } from 'lucide-react'
 import FallbackSnow from './FallbackSnow'
+import Santa from './Santa'
 import s from './Home.module.css'
 const GlobeCanvas = dynamic(() => import('./GlobeCanvas'), { ssr: false })
 class Recovery extends Component<{ children: ReactNode; fallback: () => void }> {
@@ -339,6 +340,7 @@ export default function Home({ signed, paused }: { signed: boolean; paused: bool
         </a>
       </section>
       <Globe paused={paused} />
+      <Santa paused={paused} />
       <div className={s.facts}>
         <div>
           <span>
