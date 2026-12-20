@@ -57,6 +57,9 @@ CREATE INDEX IF NOT EXISTS participant_runs ON runs(owner,activity);`)
 function postgres() {
   if (pool) return pool
   const url = new URL(process.env.SUPABASE_DB_URL!)
+  // Stateless queries can share database connections across Vercel instances.
+  if (process.env.VERCEL && url.hostname.endsWith('.pooler.supabase.com') && url.port === '5432')
+    url.port = '6543'
   const loopback = ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)
   if (!loopback)
     for (const key of ['ssl', 'sslmode', 'sslcert', 'sslkey', 'sslrootcert'])
@@ -65,7 +68,8 @@ function postgres() {
   types.setTypeParser(20, Number)
   pool = new Pool({
     connectionString: url.toString(),
-    max: 8,
+    max: loopback ? 8 : 3,
+    idleTimeoutMillis: loopback ? 10000 : 3000,
     connectionTimeoutMillis: 8000,
     ssl: loopback
       ? false

@@ -20,6 +20,8 @@ Run `npm run dev` and open [the local site](http://127.0.0.1:3000). Select **Log
 
 ### Grant organizer access
 
+On Vercel, the server uses Supabase transaction pooling (port 6543) for Supabase pooler URLs configured with port 5432. Keep queries stateless and avoid named prepared statements. Each hosted pool uses at most three connections.
+
 After the first organizer signs in, open **Participants & marks**, find a registered participant by VML or admission number, expand their record and choose **Make admin**. Verify the account holder independently. Enter their admission number and your own organizer password, then choose **Confirm admin access**. The participant must sign in again. All organizers can appoint others, manage activities, grade work and export participant details. Promotions preserve previous attempts but exclude the account from rankings and participant reports. PostgreSQL records the granting organizer and time in `sliegh.admins`. Revocation remains restricted to database owners.
 
 For the first organizer, register a dedicated organizer account and verify the owner's identity independently. Registration accepts self-reported identifiers. In the Supabase SQL Editor, use the project owner account to grant access. The runtime role `sliegh_app` has read-only access to the admins table. Replace **both** example identifiers with the verified admission number in uppercase and email in lowercase.
