@@ -185,6 +185,8 @@ export default function Activities({
         if (body) {
           onChange()
           if (body.get('action') === 'class') say('Class history updated.')
+          if (body.get('action') === 'promote')
+            say('Admin access granted to ' + body.get('confirmAdmission') + '. They must sign in again.')
           if (body.get('action') === 'publish') {
             compose(false)
             say('Activity published.')
@@ -229,6 +231,10 @@ export default function Activities({
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter)
+    if (form.get('action') === 'promote') {
+      e.currentTarget.reset()
+      e.currentTarget.closest('.tasks')?.scrollIntoView({ block: 'start' })
+    }
     for (const k of ['opens', 'closes'])
       if (form.get(k)) form.set(k, new Date(String(form.get(k))).toISOString())
     load(form)
@@ -676,6 +682,18 @@ function Roster({ state, busy, submit, now }: Controls) {
           </div>
         </div>
         {!matches.length && <p>No participants found.</p>}
+        {selected !== undefined && (
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              search('')
+              select(undefined)
+            }}
+          >
+            Show all participants
+          </button>
+        )}
         {matches.map((p) => {
           const history = changesByOwner[p.id] ?? []
           const attempts = runsByOwner[p.id] ?? []
@@ -743,10 +761,61 @@ function Roster({ state, busy, submit, now }: Controls) {
                   Save class
                 </button>
               </form>
+              <Promotion participant={p} busy={busy} submit={submit} />
             </details>
           )
         })}
       </details>
     </>
+  )
+}
+
+function Promotion({
+  participant: p,
+  busy,
+  submit,
+}: Pick<Controls, 'submit' | 'busy'> & {
+  participant: State['participants'][number]
+}) {
+  const [confirming, setConfirming] = useState(false)
+  if (!confirming)
+    return (
+      <button type="button" className="btn" disabled={busy} onClick={() => setConfirming(true)}>
+        Make admin
+      </button>
+    )
+  return (
+    <form className="taskCard" onSubmit={submit} autoComplete="off">
+      <h4>Make {p.name} an admin?</h4>
+      <p>
+        Verify {p.email} and {vmlLabel(p.vml)} with the account owner first. They can publish activities,
+        grade work, export contact details and marks, and appoint other admins. This signs them out and
+        removes them from participant rankings. Only the database owner can undo this.
+      </p>
+      <input type="hidden" name="action" value="promote" />
+      <input type="hidden" name="owner" value={p.id} />
+      <label>
+        Confirm admission number ({p.admission})
+        <input name="confirmAdmission" required maxLength={40} autoComplete="off" />
+      </label>
+      <label>
+        Your organizer password
+        <input
+          type="password"
+          name="adminPassword"
+          required
+          maxLength={256}
+          autoComplete="current-password"
+        />
+      </label>
+      <div className="taskRow">
+        <button type="button" disabled={busy} onClick={() => setConfirming(false)}>
+          Cancel promotion
+        </button>
+        <button type="submit" className="btn" disabled={busy}>
+          Confirm admin access
+        </button>
+      </div>
+    </form>
   )
 }

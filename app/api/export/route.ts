@@ -42,7 +42,7 @@ export async function GET(req: NextRequest) {
     title: string
     event_name: string
     event_day: number | null
-    target: number | null
+    target: string | null
     duration: number
     fast: number
     base: number
@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
     opens: number
     closes: number | null
   }>(
-    'SELECT id,title,target,duration,fast,base,bonus,opens,closes,event_name,event_day FROM sliegh.activities ORDER BY opens,id',
+    'SELECT a.id,title,u.admission AS target,duration,fast,base,bonus,opens,closes,event_name,event_day FROM sliegh.activities a LEFT JOIN sliegh.users u ON u.id=a.target ORDER BY opens,a.id',
   )
   const runs =
     await rows<Attempt>(`SELECT r.owner,r.activity,r.started,r.submitted,r.deadline,r.points,r.answer,r.verdict,u.name AS reviewer,f.name AS filename
@@ -155,7 +155,7 @@ export async function GET(req: NextRequest) {
       done,
       elapsed / 1000,
       ...activities.map((a) => {
-        if (a.target && a.target !== p.id) return 'Not assigned'
+        if (a.target && a.target !== p.admission) return 'Not assigned'
         const r = attempts.get(p.id + '-' + a.id)
         if (!r) return a.closes && a.closes < now ? 0 : 'Not started'
         return ['pending', 'running'].includes(status(r)) ? status(r) : r.points
@@ -244,11 +244,11 @@ export async function GET(req: NextRequest) {
       'Event',
       'Day',
     ],
-    [12, 38, 22, 23, 23, 14, 14, 12, 12],
+    [12, 38, 22, 23, 23, 14, 14, 12, 12, 32, 10],
     activities.map((a) => [
       a.id,
       a.title,
-      a.target ? roster.get(a.target)?.admission : 'Everyone',
+      a.target || 'Everyone',
       stamp(a.opens),
       stamp(a.closes),
       a.duration / 60000,

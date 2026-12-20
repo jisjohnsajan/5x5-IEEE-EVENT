@@ -181,6 +181,14 @@ try {
   await button('Log in')
   const countdown = page.locator('.inlineClock summary')
   await countdown.waitFor()
+  assert.equal(await page.getByRole('button', { name: 'Make admin' }).count(), 0)
+  for (const target of ['ADM02', 'ADM01']) {
+    const denied = await page.request.post('/api/event', {
+      headers: { 'X-Sleigh-The-Code': '1' },
+      multipart: {action: 'promote', admission: 'ADM02', owner: '1', confirmAdmission: target, adminPassword: 'sample-password'},
+    })
+    assert.equal(denied.status(), 403)
+  }
   assert.match(await countdown.innerText(), /First deadline/)
   assert.match(await countdown.locator('time').innerText(), /00:(19|20):/)
   const initial = await countdown.locator('time').innerText()
@@ -257,6 +265,24 @@ try {
   await search.fill('no-such-name')
   await visible('No participants found.')
   console.log('Duplicate-name lookup, VML, pointer, keyboard and no-match checks passed.')
+  await search.fill('Winter2')
+  await options.filter({ hasText: 'Winter2' }).click()
+  await button('Make admin')
+  await button('Cancel promotion')
+  await button('Make admin')
+  async function confirmAccess(admission, password) {
+    await fill('confirmAdmission', admission)
+    await fill('adminPassword', password)
+    await button('Confirm admin access')
+  }
+  await confirmAccess('TW2', 'not-the-password')
+  await visible('Incorrect organizer password.')
+  await confirmAccess('TW1', 'sample-password')
+  await visible('Check the admission number and refresh the participant list.')
+  await confirmAccess('TW2', 'sample-password')
+  await visible('Admin access granted to TW2. They must sign in again.')
+  assert.equal(await page.locator('.rowDetails').count(), 0)
+  console.log('Promotion cancellation, authentication, target matching and role update passed.')
   assert.deepEqual(errors, [])
   console.log(
     'Responsive layouts, registration, logout, login, uploads, isolation and event interactions passed.',

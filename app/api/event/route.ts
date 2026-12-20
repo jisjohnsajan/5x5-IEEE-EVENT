@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { current } from '../../../lib/store'
-import { one, rows } from '../../../lib/database'
+import { current, digest, matches } from '../../../lib/store'
+import { one, rows, promote } from '../../../lib/database'
 import { score, type Timing } from '../../../lib/score'
 
 export const runtime = 'nodejs'
@@ -21,6 +21,7 @@ async function dashboard(user: User) {
  a.title,u.name,u.admission,f.name AS filename,f.driveid
  FROM sliegh.runs r JOIN sliegh.activities a ON a.id=r.activity JOIN sliegh.users u ON u.id=r.owner
  LEFT JOIN sliegh.files f ON f.id=r.attachment AND f.owner=r.owner
+ WHERE r.owner NOT IN (SELECT owner FROM sliegh.admins)
  ORDER BY CASE WHEN r.verdict='pending' THEN 0 ELSE 1 END,r.started DESC`),
       rows(
         'SELECT id,name,admission,phone,email,vml FROM sliegh.users WHERE id NOT IN (SELECT owner FROM sliegh.admins) ORDER BY name',
@@ -77,6 +78,49 @@ export async function POST(req: NextRequest) {
     id = Number(field('id'))
   if (field('admission') !== user.admission)
     return fail('Your session changed. Reopen the dashboard.', 409)
+  if (action === 'promote') {
+    if (!user.admin) return fail('Organizer access required.', 403)
+    const owner = Number(field('owner'))
+    const target = field('confirmAdmission').toUpperCase()
+    const password = String(form.get('adminPassword') ?? '')
+    if (
+      !Number.isInteger(owner) ||
+      owner < 1 ||
+      owner > 2147483647 ||
+      owner === user.id ||
+      !target ||
+      !password ||
+      password.length > 256
+    )
+      return fail('Confirm a participant and enter your organizer password.')
+    const key = 'promote:' + user.id
+    const attempts = await one<{ count: number }>(
+      `INSERT INTO sliegh.attempts AS t VALUES(?,1,?)
+      ON CONFLICT(identifier) DO UPDATE SET
+      count=CASE WHEN t.untilTime<=? THEN 1 ELSE t.count+1 END,
+      untilTime=CASE WHEN t.untilTime<=? THEN excluded.untilTime ELSE t.untilTime END RETURNING count`,
+      key,
+      now + 600000,
+      now,
+      now,
+    )
+    if (!attempts || attempts.count > 5) return fail('Too many attempts. Try again in 10 minutes.', 429)
+    const record = await one<{ password: string }>(
+      'SELECT password FROM sliegh.users WHERE id=?',
+      user.id,
+    )
+    if (!record || !(await matches(password, record.password)))
+      return fail('Incorrect organizer password.', 403)
+    await rows('DELETE FROM sliegh.attempts WHERE identifier=?', key)
+    const saved = await promote(
+      digest(req.cookies.get('tv_session')?.value || ''),
+      user.id,
+      owner,
+      target,
+    )
+    if (!saved) return fail('Check the admission number and refresh the participant list.', 409)
+    return dashboard(user)
+  }
   if (action === 'class') {
     if (!user.admin) return fail('Organizer access required.', 403)
     const name = field('className'),

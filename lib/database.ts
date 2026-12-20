@@ -91,6 +91,35 @@ export async function rows<T = Record<string, unknown>>(sql: string, ...params: 
 export async function one<T = Record<string, unknown>>(sql: string, ...params: Param[]) {
   return (await rows<T>(sql, ...params))[0] as T | undefined
 }
+export async function promote(tokenHash: string, actor: number, owner: number, admission: string) {
+  if (process.env.SUPABASE_DB_URL) {
+    const result = await one<{ saved: boolean }>(
+      'SELECT sliegh.promote(?,?,?,?) AS saved',
+      tokenHash,
+      actor,
+      owner,
+      admission,
+    )
+    return !!result?.saved
+  }
+  const db = sqlite()
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const result = db
+      .prepare(
+        `INSERT OR IGNORE INTO admins(owner)
+      SELECT u.id FROM users u JOIN sessions s ON s.owner=? JOIN admins a ON a.owner=s.owner
+      WHERE u.id=? AND u.admission=? AND u.id<>s.owner AND s.token=? AND s.expires>?`,
+      )
+      .run(actor, owner, admission, tokenHash, Date.now())
+    if (result.changes) db.prepare('DELETE FROM sessions WHERE owner=?').run(owner)
+    db.exec('COMMIT')
+    return !!result.changes
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
+}
 export async function disconnect() {
   await pool?.end()
   local?.close()

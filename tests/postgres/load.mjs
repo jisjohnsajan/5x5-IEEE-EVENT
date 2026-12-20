@@ -23,6 +23,7 @@ try {
   await client.query(readFileSync('supabase/migrations/202612190003_class_history.sql', 'utf8'))
   await client.query(readFileSync('supabase/migrations/202612190004_event_schedule.sql', 'utf8'))
   await client.end()
+  await client.query(readFileSync('supabase/migrations/202612190005_promotions.sql', 'utf8'))
   console.log('PostgreSQL schema verified')
   const child = spawn(process.execPath, ['tests/load.mjs'], {
     stdio: 'inherit',
