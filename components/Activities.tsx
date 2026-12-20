@@ -29,6 +29,7 @@ type Review = Run & {
 }
 type State = {
   admin: boolean
+  otherAdmins?: { id: number; name: string; admission: string; email: string; vml: string | null }[]
   now: number
   activities: Activity[]
   participants: {
@@ -192,6 +193,12 @@ export default function Activities({
           if (body.get('action') === 'class') say('Class history updated.')
           if (body.get('action') === 'promote')
             say('Admin access granted to ' + body.get('confirmAdmission') + '. They must sign in again.')
+          if (body.get('action') === 'demote')
+            say(
+              'Admin access removed for ' +
+                body.get('confirmAdmission') +
+                '. They can sign in as a participant.',
+            )
           if (body.get('action') === 'publish') {
             compose(false)
             say('Activity published.')
@@ -236,7 +243,7 @@ export default function Activities({
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter)
-    if (form.get('action') === 'promote') {
+    if (form.get('action') === 'promote' || form.get('action') === 'demote') {
       e.currentTarget.reset()
       e.currentTarget.closest('.tasks')?.scrollIntoView({ block: 'start' })
     }
@@ -271,6 +278,22 @@ export default function Activities({
         !message && <p>Loading activities…</p>
       ) : state.admin ? (
         <>
+          {state.otherAdmins && (
+            <details className="taskCard">
+              <summary>Manage admins ({state.otherAdmins.length})</summary>
+              <p>You’re the event owner. Your admin access is protected.</p>
+              {!state.otherAdmins.length && <small>There are no other admins.</small>}
+              {state.otherAdmins.map((admin) => (
+                <div key={admin.id} className="rowDetails">
+                  <strong>
+                    {admin.name} · {vmlLabel(admin.vml)} · {admin.admission}
+                  </strong>
+                  <p>{admin.email}</p>
+                  <RoleChange participant={admin} busy={busy} submit={submit} remove />
+                </div>
+              ))}
+            </details>
+          )}
           <Roster now={now} state={state} submit={submit} busy={busy} />
           <div className="taskRow">
             <small>
@@ -766,7 +789,7 @@ function Roster({ state, busy, submit, now }: Controls) {
                   Save class
                 </button>
               </form>
-              <Promotion participant={p} busy={busy} submit={submit} />
+              <RoleChange participant={p} busy={busy} submit={submit} />
             </details>
           )
         })}
@@ -775,29 +798,39 @@ function Roster({ state, busy, submit, now }: Controls) {
   )
 }
 
-function Promotion({
+function RoleChange({
   participant: p,
+  remove = false,
   busy,
   submit,
 }: Pick<Controls, 'submit' | 'busy'> & {
-  participant: State['participants'][number]
+  participant: Omit<State['participants'][number], 'phone'>
+  remove?: boolean
 }) {
   const [confirming, setConfirming] = useState(false)
   if (!confirming)
     return (
       <button type="button" className="btn" disabled={busy} onClick={() => setConfirming(true)}>
-        Make admin
+        {remove ? 'Remove admin access' : 'Make admin'}
       </button>
     )
   return (
     <form className="taskCard" onSubmit={submit} autoComplete="off">
-      <h4>Make {p.name} an admin?</h4>
-      <p>
-        Verify {p.email} and {vmlLabel(p.vml)} with the account owner first. They can publish activities,
-        grade work, export contact details and marks, and appoint other admins. This signs them out and
-        removes them from participant rankings. Only the database owner can undo this.
-      </p>
-      <input type="hidden" name="action" value="promote" />
+      <h4>{remove ? 'Return ' + p.name + ' to participant?' : 'Make ' + p.name + ' an admin?'}</h4>
+      {remove ? (
+        <p>
+          This signs them out and ends their organizer access. Their previous submissions and scores are
+          kept and will count in participant rankings again.
+        </p>
+      ) : (
+        <p>
+          Verify {p.email} and {vmlLabel(p.vml)} with the account owner first. They can publish
+          activities, grade work, export contact details and marks, and appoint other admins. This signs
+          them out and removes them from participant rankings. Only the event owner can undo this on the
+          website.
+        </p>
+      )}
+      <input type="hidden" name="action" value={remove ? 'demote' : 'promote'} />
       <input type="hidden" name="owner" value={p.id} />
       <label>
         Confirm admission number ({p.admission})
@@ -815,10 +848,10 @@ function Promotion({
       </label>
       <div className="taskRow">
         <button type="button" disabled={busy} onClick={() => setConfirming(false)}>
-          Cancel promotion
+          {remove ? 'Cancel removal' : 'Cancel promotion'}
         </button>
         <button type="submit" className="btn" disabled={busy}>
-          Confirm admin access
+          {remove ? 'Confirm removal' : 'Confirm admin access'}
         </button>
       </div>
     </form>

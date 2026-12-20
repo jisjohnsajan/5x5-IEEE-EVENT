@@ -8,11 +8,11 @@ Use Node.js 24.15+ or 26 with npm. Run `npm ci` in the project root. For a fresh
 
 **Supabase PostgreSQL.** A nonempty `SUPABASE_DB_URL` selects PostgreSQL. If this workspace is already configured, keep its settings and skip provisioning. For a new project follow these steps.
 
-1. Create a project in the [Supabase dashboard](https://supabase.com/dashboard). In its SQL Editor, run [the event migration](supabase/migrations/202612190001_event.sql) and then [the server role migration](supabase/migrations/202612190002_server_role.sql) and [class history](supabase/migrations/202612190003_class_history.sql), then [event scheduling](supabase/migrations/202612190004_event_schedule.sql) and [organizer promotions](supabase/migrations/202612190005_promotions.sql) once each. The second creates policies that cannot be recreated under the same names. Preserve the internal spelling `sliegh` for the schema and `sliegh_app` for the server login.
+1. Create a project in the [Supabase dashboard](https://supabase.com/dashboard). In its SQL Editor, run [the event migration](supabase/migrations/202612190001_event.sql) and then [the server role migration](supabase/migrations/202612190002_server_role.sql) and [class history](supabase/migrations/202612190003_class_history.sql), then [event scheduling](supabase/migrations/202612190004_event_schedule.sql) and [organizer promotions](supabase/migrations/202612190005_promotions.sql), then [owner protection](supabase/migrations/202612190006_owner.sql) once each. The second creates policies that cannot be recreated under the same names. Preserve the internal spelling `sliegh` for the schema and `sliegh_app` for the server login.
 2. Set a strong unique password for `sliegh_app` using a privileged PostgreSQL session, for example with the interactive psql command `\password sliegh_app`. Store it in a password manager. Use this restricted role for the app. Its policies allow server access to event rows, so the API must enforce each participant's ownership. Keep the schema private and outside the Data API.
 3. In **Connect**, copy the [session pooler](https://supabase.com/docs/guides/database/connecting-to-postgres) connection details. Set `SUPABASE_DB_URL` in the server environment using the actual host, project reference and URL-encoded role password. The session pooler format is `postgresql://sliegh_app.PROJECT_REF:ENCODED_PASSWORD@POOLER_HOST:5432/postgres`. Use database credentials only on the server. No Supabase browser key or Supabase Auth account is required.
 4. Download the [database CA certificate](https://supabase.com/docs/guides/platform/ssl-enforcement) from the project's database settings. Set `SUPABASE_CA` to its complete PEM content with literal `\n` between lines as in the template. Remote connections verify TLS and the server hostname. Never prefix credentials with `NEXT_PUBLIC_`.
-5. Check the eight tables in the SQL Editor using `SELECT table_name FROM information_schema.tables WHERE table_schema = 'sliegh' ORDER BY table_name`. Expect activities, admins, attempts, class_history, files, runs, sessions and users. After registration, verify your own user exists in `sliegh.users`.
+5. Check the nine tables in the SQL Editor using `SELECT table_name FROM information_schema.tables WHERE table_schema = 'sliegh' ORDER BY table_name`. Expect activities, admins, attempts, class_history, event_owner, files, runs, sessions and users. After registration, verify your own user exists in `sliegh.users`.
 
 **Local SQLite.** Leave `SUPABASE_DB_URL` empty or unset. The first database request creates the directory and tables at `.data/sliegh-the-code.sqlite` or `DATABASE_PATH`. Use a persistent writable location outside `public/`. Back up the database using SQLite's backup tools or stop the server and back up the entire directory including WAL files. Switching databases does not copy users, roles, scores or submissions. A failed PostgreSQL connection will not automatically switch to SQLite.
 
@@ -22,7 +22,7 @@ Run `npm run dev` and open [the local site](http://127.0.0.1:3000). Select **Log
 
 On Vercel, the server uses Supabase transaction pooling (port 6543) for Supabase pooler URLs configured with port 5432. Keep queries stateless and avoid named prepared statements. Each hosted pool uses at most three connections.
 
-After the first organizer signs in, open **Participants & marks**, find a registered participant by VML or admission number, expand their record and choose **Make admin**. Verify the account holder independently. Enter their admission number and your own organizer password, then choose **Confirm admin access**. The participant must sign in again. All organizers can appoint others, manage activities, grade work and export participant details. Promotions preserve previous attempts but exclude the account from rankings and participant reports. PostgreSQL records the granting organizer and time in `sliegh.admins`. Revocation remains restricted to database owners.
+After the first organizer signs in, open **Participants & marks**, find a registered participant by VML or admission number, expand their record and choose **Make admin**. Verify the account holder independently. Enter their admission number and your own organizer password, then choose **Confirm admin access**. The participant must sign in again. All organizers can appoint others, manage activities, grade work and export participant details. Promotions preserve previous attempts but exclude the account from rankings and participant reports. PostgreSQL records the granting organizer and time in `sliegh.admins`. Only the designated event owner sees **Manage admins**. Choose **Remove admin access**, confirm the target admission number and enter your own password. This signs the target out, restores their participant history and keeps their previous submissions. The owner cannot be removed in the app. The owner record also blocks deletion of the underlying admin row. Database superusers still control the schema.
 
 For the first organizer, register a dedicated organizer account and verify the owner's identity independently. Registration accepts self-reported identifiers. In the Supabase SQL Editor, use the project owner account to grant access. The runtime role `sliegh_app` has read-only access to the admins table. Replace **both** example identifiers with the verified admission number in uppercase and email in lowercase.
 
@@ -36,13 +36,16 @@ DELETE FROM sliegh.sessions WHERE owner IN (
   SELECT id FROM sliegh.users
   WHERE admission = 'ADM001' AND email = 'organizer@example.org'
 );
+INSERT INTO sliegh.event_owner (owner)
+SELECT id FROM sliegh.users WHERE admission = 'ADM001' AND email = 'organizer@example.org';
 SELECT u.admission, u.email FROM sliegh.admins a
 JOIN sliegh.users u ON u.id = a.owner
 WHERE u.admission = 'ADM001' AND u.email = 'organizer@example.org';
 COMMIT;
 ```
 
-Confirm exactly one matching account in the SELECT result. To revoke, replace the INSERT with `DELETE FROM sliegh.admins WHERE owner IN (SELECT id FROM sliegh.users WHERE admission = 'ADM001' AND email = 'organizer@example.org')` and keep the session deletion. Expect zero matches after revocation. For local SQLite use `npm run admin -- ADM001 organizer@example.org grant` or replace `grant` with `revoke`. Sign in again after role changes.
+Run this bootstrap only once and confirm exactly one matching account. For local SQLite use `npm run admin -- ADM001 organizer@example.org grant` and designate the owner with the same event_owner INSERT using the local table names without the schema prefix. Sign in again after role changes.
+
 
 ### Participant records and Excel
 

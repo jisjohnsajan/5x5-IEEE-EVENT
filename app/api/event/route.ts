@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { current, digest, matches } from '../../../lib/store'
-import { one, rows, promote } from '../../../lib/database'
+import { one, rows, changeRole } from '../../../lib/database'
 import { score, type Timing } from '../../../lib/score'
 
 export const runtime = 'nodejs'
@@ -13,7 +13,7 @@ const publicFields =
 type User = NonNullable<Awaited<ReturnType<typeof session>>>
 async function dashboard(user: User) {
   if (user.admin) {
-    const [activities, runs, participants, history] = await Promise.all([
+    const [activities, runs, participants, history, otherAdmins] = await Promise.all([
       rows(`SELECT ${publicFields},u.admission AS target,a.instructions,
  CASE WHEN a.solution IS NULL THEN 'Review' ELSE 'Automatic' END AS grading
  FROM sliegh.activities a LEFT JOIN sliegh.users u ON a.target=u.id ORDER BY a.id DESC`),
@@ -27,12 +27,19 @@ async function dashboard(user: User) {
         'SELECT id,name,admission,phone,email,vml FROM sliegh.users WHERE id NOT IN (SELECT owner FROM sliegh.admins) ORDER BY name',
       ),
       rows('SELECT id,owner,class_name,changed FROM sliegh.class_history ORDER BY id DESC'),
+      user.is_owner
+        ? rows(
+            'SELECT id,name,admission,email,vml FROM sliegh.users JOIN sliegh.admins ON owner=id WHERE id<>? ORDER BY name,id',
+            user.id,
+          )
+        : undefined,
     ])
     return json({
       admission: user.admission,
       activities,
       runs,
       participants,
+      otherAdmins,
       history,
       now: Date.now(),
       admin: true,
@@ -78,8 +85,10 @@ export async function POST(req: NextRequest) {
     id = Number(field('id'))
   if (field('admission') !== user.admission)
     return fail('Your session changed. Reopen the dashboard.', 409)
-  if (action === 'promote') {
+  if (action === 'promote' || action === 'demote') {
     if (!user.admin) return fail('Organizer access required.', 403)
+    if (action === 'demote' && (!user.is_owner || Number(field('owner')) === user.id))
+      return fail('Only the event owner can remove other admins.', 403)
     const owner = Number(field('owner'))
     const target = field('confirmAdmission').toUpperCase()
     const password = String(form.get('adminPassword') ?? '')
@@ -92,7 +101,7 @@ export async function POST(req: NextRequest) {
       !password ||
       password.length > 256
     )
-      return fail('Confirm a participant and enter your organizer password.')
+      return fail('Confirm the account and enter your organizer password.')
     const key = 'promote:' + user.id
     const attempts = await one<{ count: number }>(
       `INSERT INTO sliegh.attempts AS t VALUES(?,1,?)
@@ -112,13 +121,14 @@ export async function POST(req: NextRequest) {
     if (!record || !(await matches(password, record.password)))
       return fail('Incorrect organizer password.', 403)
     await rows('DELETE FROM sliegh.attempts WHERE identifier=?', key)
-    const saved = await promote(
+    const saved = await changeRole(
+      action,
       digest(req.cookies.get('tv_session')?.value || ''),
       user.id,
       owner,
       target,
     )
-    if (!saved) return fail('Check the admission number and refresh the participant list.', 409)
+    if (!saved) return fail('Check the admission number and refresh the account list.', 409)
     return dashboard(user)
   }
   if (action === 'class') {

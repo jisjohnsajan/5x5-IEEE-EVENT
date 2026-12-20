@@ -25,6 +25,9 @@ CREATE TABLE IF NOT EXISTS files(
 CREATE INDEX IF NOT EXISTS history ON files(owner,id);
 CREATE TABLE IF NOT EXISTS attempts(identifier TEXT PRIMARY KEY, count INTEGER, untilTime BIGINT);
 CREATE TABLE IF NOT EXISTS admins(owner INTEGER PRIMARY KEY REFERENCES users(id));
+CREATE TABLE IF NOT EXISTS event_owner(
+ singleton INTEGER PRIMARY KEY DEFAULT 1 CHECK(singleton=1),
+ owner INTEGER NOT NULL UNIQUE REFERENCES admins(owner) ON DELETE RESTRICT);
 CREATE TABLE IF NOT EXISTS class_history(
  id INTEGER PRIMARY KEY,owner INTEGER NOT NULL REFERENCES users(id),
  class_name TEXT NOT NULL,changed BIGINT NOT NULL,changed_by INTEGER NOT NULL REFERENCES users(id));
@@ -95,10 +98,18 @@ export async function rows<T = Record<string, unknown>>(sql: string, ...params: 
 export async function one<T = Record<string, unknown>>(sql: string, ...params: Param[]) {
   return (await rows<T>(sql, ...params))[0] as T | undefined
 }
-export async function promote(tokenHash: string, actor: number, owner: number, admission: string) {
+export async function changeRole(
+  action: 'promote' | 'demote',
+  tokenHash: string,
+  actor: number,
+  owner: number,
+  admission: string,
+) {
   if (process.env.SUPABASE_DB_URL) {
     const result = await one<{ saved: boolean }>(
-      'SELECT sliegh.promote(?,?,?,?) AS saved',
+      action === 'demote'
+        ? 'SELECT sliegh.demote(?,?,?,?) AS saved'
+        : 'SELECT sliegh.promote(?,?,?,?) AS saved',
       tokenHash,
       actor,
       owner,
@@ -111,7 +122,11 @@ export async function promote(tokenHash: string, actor: number, owner: number, a
   try {
     const result = db
       .prepare(
-        `INSERT OR IGNORE INTO admins(owner)
+        action === 'demote'
+          ? `DELETE FROM admins WHERE owner IN (
+      SELECT u.id FROM users u JOIN sessions s ON s.owner=? JOIN event_owner e ON e.owner=s.owner
+      WHERE u.id=? AND u.admission=? AND u.id<>s.owner AND s.token=? AND s.expires>?)`
+          : `INSERT OR IGNORE INTO admins(owner)
       SELECT u.id FROM users u JOIN sessions s ON s.owner=? JOIN admins a ON a.owner=s.owner
       WHERE u.id=? AND u.admission=? AND u.id<>s.owner AND s.token=? AND s.expires>?`,
       )

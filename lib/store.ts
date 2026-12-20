@@ -41,9 +41,11 @@ export type Account = { id: number; name: string; admission: string }
 
 export async function current(token: string) {
   if (!token) return
-  return one<Account & { admin: number }>(
-    `SELECT u.id,u.name,u.admission, CASE WHEN a.owner IS NULL THEN 0 ELSE 1 END admin
+  return one<Account & { admin: number; is_owner: number }>(
+    `SELECT u.id,u.name,u.admission, CASE WHEN a.owner IS NULL THEN 0 ELSE 1 END admin,
+ CASE WHEN e.owner IS NULL THEN 0 ELSE 1 END is_owner
  FROM sliegh.users u JOIN sliegh.sessions s ON s.owner=u.id LEFT JOIN sliegh.admins a ON a.owner=u.id
+ LEFT JOIN sliegh.event_owner e ON e.owner=a.owner
  WHERE s.token=? AND s.expires>?`,
     digest(token),
     Date.now(),

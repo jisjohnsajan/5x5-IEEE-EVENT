@@ -1,4 +1,4 @@
-import { chromium } from 'playwright'
+import { chromium, request } from 'playwright'
 import { spawn } from 'node:child_process'
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -174,7 +174,7 @@ try {
   await page.locator('dialog').getByText('Mission 1', { exact: true }).waitFor()
   await button('Close')
   await button('How do I register?')
-  await checkActivities(baseURL, join(dir, 'test.sqlite'))
+  const ownerId = await checkActivities(baseURL, join(dir, 'test.sqlite'))
   await login()
   await fill('identifier', 'ADM02')
   await fill('password', 'sample-password')
@@ -185,7 +185,13 @@ try {
   for (const target of ['ADM02', 'ADM01']) {
     const denied = await page.request.post('/api/event', {
       headers: { 'X-Sleigh-The-Code': '1' },
-      multipart: {action: 'promote', admission: 'ADM02', owner: '1', confirmAdmission: target, adminPassword: 'sample-password'},
+      multipart: {
+        action: 'promote',
+        admission: 'ADM02',
+        owner: '1',
+        confirmAdmission: target,
+        adminPassword: 'sample-password',
+      },
     })
     assert.equal(denied.status(), 403)
   }
@@ -278,11 +284,71 @@ try {
   await confirmAccess('TW2', 'not-the-password')
   await visible('Incorrect organizer password.')
   await confirmAccess('TW1', 'sample-password')
-  await visible('Check the admission number and refresh the participant list.')
+  await visible('Check the admission number and refresh the account list.')
   await confirmAccess('TW2', 'sample-password')
   await visible('Admin access granted to TW2. They must sign in again.')
-  assert.equal(await page.locator('.rowDetails').count(), 0)
+  assert.equal(await page.locator('details.rowDetails').count(), 0)
   console.log('Promotion cancellation, authentication, target matching and role update passed.')
+  const headers = { 'X-Sleigh-The-Code': '1' }
+  const second = await request.newContext({ baseURL })
+  const signInSecond = async () =>
+    (
+      await second.post('/api/account?action=login', {
+        headers,
+        form: { identifier: 'TW2', password: valid.password },
+      })
+    ).json()
+  assert.equal((await signInSecond()).admin, true)
+  const secondary = await (await second.get('/api/event')).json()
+  assert.equal(secondary.otherAdmins, undefined)
+  const admins = (await (await page.request.get('/api/event')).json()).otherAdmins
+  assert.deepEqual(
+    admins.map((a) => a.admission),
+    ['TW2'],
+  )
+  const self = {
+    action: 'demote',
+    owner: String(admins[0].id),
+    confirmAdmission: 'TW2',
+    adminPassword: valid.password,
+  }
+  for (const target of ['TW2', 'ORG01', 'ADM01']) {
+    const denied = await second.post('/api/event', {
+      headers,
+      form: {
+        ...self,
+        admission: 'TW2',
+        confirmAdmission: target,
+        owner: target === 'ORG01' ? String(ownerId) : self.owner,
+      },
+    })
+    assert.equal(denied.status(), 403)
+  }
+  await page.getByText(/Manage admins/).click()
+  await button('Remove admin access')
+  await button('Cancel removal')
+  await button('Remove admin access')
+  await fill('confirmAdmission', 'TW2')
+  await fill('adminPassword', 'sample-password')
+  await button('Confirm removal')
+  await visible('Admin access removed for TW2. They can sign in as a participant.')
+  assert.equal((await second.get('/api/export')).status(), 401)
+  assert.equal((await signInSecond()).admin, false)
+  assert.equal((await second.get('/api/export')).status(), 403)
+  assert.equal(
+    (await second.post('/api/event', { headers, form: { ...self, admission: 'TW2' } })).status(),
+    403,
+  )
+  assert.equal(
+    (await (await page.request.get('/api/event')).json()).participants.some(
+      (p) => p.admission === 'TW2',
+    ),
+    true,
+  )
+  await second.dispose()
+  console.log(
+    'Owner-only removal, role protection, session invalidation and participant restoration passed.',
+  )
   assert.deepEqual(errors, [])
   console.log(
     'Responsive layouts, registration, logout, login, uploads, isolation and event interactions passed.',

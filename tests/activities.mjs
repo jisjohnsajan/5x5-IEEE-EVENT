@@ -70,7 +70,26 @@ export async function checkActivities(baseURL, path) {
     await sql(
       "INSERT INTO sliegh.admins(owner) SELECT id FROM sliegh.users WHERE admission='ORG01' AND email='organizer@example.org'",
     )
+    await sql(
+      "INSERT INTO sliegh.event_owner(owner) SELECT id FROM sliegh.users WHERE admission='ORG01'",
+    )
     assert.equal((await admin.get()).admin, true)
+    const ownerId = pg
+      ? (await pg.query('SELECT owner FROM sliegh.event_owner')).rows[0].owner
+      : local.prepare('SELECT owner FROM event_owner').get().owner
+    await admin.post(
+      {
+        action: 'demote',
+        owner: String(ownerId),
+        confirmAdmission: 'ORG01',
+        adminPassword: 'sample-password',
+      },
+      403,
+    )
+    await assert.rejects(
+      sql('DELETE FROM sliegh.admins WHERE owner IN (SELECT owner FROM sliegh.event_owner)'),
+      /foreign key/i,
+    )
     const player = await account('ADM01')
     const other = await account('ADM02')
     const setup = {
@@ -225,6 +244,7 @@ export async function checkActivities(baseURL, path) {
     })
     await other.post({ ...start, id: urgent })
     console.log('Activity permissions, timing, scoring, duplicate protection and review passed.')
+    return ownerId
   } finally {
     await Promise.all(clients.map((client) => client.dispose()))
     local?.close()
