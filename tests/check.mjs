@@ -67,6 +67,7 @@ try {
   })
   await phone.route(/\/(globe|model)\.webp/, (route) => route.abort())
   await phone.goto('/')
+  await phone.getByText('100% online.').waitFor()
   const globe = phone.getByRole('img', { name: /Christmas snow globe/ })
   await globe.waitFor()
   assert.ok(
@@ -174,6 +175,8 @@ try {
   await page.locator('a[href="#mission-1"]').first().click()
   await page.locator('dialog').getByText('Mission 1', { exact: true }).waitFor()
   await button('Close')
+  await button('Do I need to attend in person?')
+  await page.getByText('Sleigh The Code is entirely online.').waitFor()
   await button('How do I register?')
   const ownerId = await checkActivities(baseURL, join(dir, 'test.sqlite'))
   await login()

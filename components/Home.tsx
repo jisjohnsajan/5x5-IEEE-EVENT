@@ -257,7 +257,7 @@ function Globe({ paused }: { paused: boolean }) {
 const slides = [
   {
     title: 'Sleigh The Code',
-    intro: ['Let’s make this Christmas', 'extra special together!'],
+    intro: ['100% online.', 'Join from anywhere.'],
     link: 'Explore the Missions',
     href: '#challenges',
   },

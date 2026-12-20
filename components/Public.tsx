@@ -80,6 +80,10 @@ function About() {
 
 const faq = [
   [
+    'Do I need to attend in person?',
+    'No. Sleigh The Code is entirely online. You can complete all five missions and submit your work from your dashboard.',
+  ],
+  [
     'How do I register?',
     'Choose Enter Sleigh The Code and complete the registration form. Class is required. You can leave the VML number blank.',
   ],
