@@ -146,10 +146,12 @@ type Controls = {
 export default function Activities({
   user,
   onChange,
+  onExpired,
   compact = false,
 }: {
   user: Account
   onChange: () => void
+  onExpired: () => void
   compact?: boolean
 }) {
   const [state, set] = useState<State>()
@@ -175,7 +177,10 @@ export default function Activities({
         const data = await response.json()
         if (version !== generation.current) return
         if (!response.ok || data.admin !== user.admin || data.admission !== user.admission) {
-          if (response.status === 401 || response.ok) set(undefined)
+          if (response.status === 401 || response.ok) {
+            onExpired()
+            return
+          }
           say(data.error || 'Session changed. Reopen your dashboard.')
           return
         }
@@ -198,7 +203,7 @@ export default function Activities({
         if (body) pending(false)
       }
     },
-    [user.admission, user.admin, onChange],
+    [user.admission, user.admin, onChange, onExpired],
   )
   useEffect(() => {
     load()

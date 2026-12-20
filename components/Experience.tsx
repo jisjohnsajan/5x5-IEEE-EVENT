@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, CloudUpload, FileText, LogOut, Snowflake, X } from 'lucide-react'
 import Home from './Home'
 import Header from './Header'
@@ -31,6 +31,13 @@ export default function Experience() {
   const [loading, setLoading] = useState(true)
   const dialog = useRef<HTMLDialogElement>(null)
   const version = useRef(0)
+  const sessionEnded = useCallback(() => {
+    version.current++
+    setLoading(false)
+    setUser(null)
+    setMode((current) => current === 'register' ? 'login' : current)
+    report('Your session ended. Sign in again to refresh your access.')
+  }, [])
   useEffect(() => {
     async function refresh() {
       const n = ++version.current
@@ -128,7 +135,7 @@ export default function Experience() {
     <>
       <Header signed={!!user} />
       {user && !user.admin && !mode && (
-        <Activities key={user.admission} user={user} onChange={update} compact />
+        <Activities key={user.admission} user={user} onChange={update} onExpired={sessionEnded} compact />
       )}
       <main>
         <section id="home" className="stage landing">
@@ -191,7 +198,7 @@ export default function Experience() {
                     <LogOut size={15} /> Sign out
                   </button>
                 </div>
-                <Activities user={user} onChange={update} />
+                <Activities user={user} onChange={update} onExpired={sessionEnded} />
                 {!user.admin && (
                   <>
                     <h3>File uploads</h3>
