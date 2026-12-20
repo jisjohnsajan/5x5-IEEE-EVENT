@@ -1,0 +1,12 @@
+**
+!app/
+!components/
+!lib/
+!public/
+!next.config.ts
+!postcss.config.mjs
+!tsconfig.json
+!package*.json
+!scripts/
+scripts/*
+!scripts/start-container.mjs

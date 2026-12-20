@@ -1,0 +1,422 @@
+.home {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 96%;
+  margin: auto;
+  border: 1px solid #b7854db0;
+  border-radius: clamp(20px, 2.25vw, 44px);
+  height: clamp(490px, calc(100svh - var(--header) - 3.4vw), 68vw);
+  color: #ffebc3;
+  font-family: var(--sans);
+  background:
+    radial-gradient(ellipse at 50% 39%, #ff4516ae 0%, #da110650 28%, transparent 63%),
+    linear-gradient(#10010555, transparent 37%),
+    url(/home.webp) center bottom/cover no-repeat,
+    #390409;
+  box-shadow:
+    0 12px 80px #9708074f,
+    inset 0 20px 70px #16010461;
+  container-type: size;
+}
+.home:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 29% 14% at 50% 89%, #ffbf7577, transparent);
+  pointer-events: none;
+}
+.star,
+.divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1cqw;
+  color: #ffda8e;
+}
+.star {
+  position: absolute;
+  left: 50%;
+  top: 6%;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 1px 6px #f66114);
+}
+.star:before,
+.star:after,
+.divider:before,
+.divider:after {
+  content: '';
+  height: 1px;
+  width: 6.6cqw;
+  background: linear-gradient(90deg, #e6b06273, #ffe3a5);
+}
+.star:after,
+.divider:after {
+  transform: scaleX(-1);
+}
+.star svg {
+  width: min(6.8cqh, 3.35cqw);
+  height: auto;
+}
+.headline {
+  position: absolute;
+  top: 9.4%;
+  height: 26%;
+  width: 77%;
+  left: 11.5%;
+  margin: 0;
+  pointer-events: none;
+}
+.headline svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 9px #ff713a59);
+}
+.headline text {
+  text-transform: uppercase;
+  font-family: 'Bodoni Moda Variable', var(--serif);
+  font-size: 145px;
+  font-weight: 450;
+  font-variation-settings: 'opsz' 64;
+  stroke: #ffe7aa;
+  stroke-width: 0.42;
+  letter-spacing: -4px;
+}
+.headline i {
+  position: absolute;
+  display: block;
+  top: 17%;
+  left: 2.3%;
+  width: 8cqw;
+  height: 8cqw;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, #fffde2 1%, #ffbf5e69 7%, transparent 40%);
+}
+.headline i:before,
+.headline i:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 50% 1.5%, #fff, transparent),
+    radial-gradient(ellipse 1.4% 38%, #fff, transparent);
+}
+.headline i:after {
+  transform: rotate(44deg) scale(0.48);
+}
+.headline i:nth-of-type(2) {
+  left: 44%;
+  top: 68%;
+}
+.headline i:last-child {
+  left: 98%;
+  top: 73%;
+  width: 6cqw;
+  height: 6cqw;
+}
+.copy,
+.facts {
+  position: absolute;
+  top: 58%;
+  transform: translateY(-50%);
+  z-index: 2;
+  text-shadow: 0 1px 8px #160005;
+}
+.copy {
+  left: 13%;
+  width: max-content;
+  font-size: clamp(15px, 1.45cqw, 30px);
+  line-height: 1.35;
+  letter-spacing: 0.012em;
+}
+.divider {
+  margin: 3.5cqh 0;
+  width: 100%;
+  gap: 0.7em;
+}
+.divider:before,
+.divider:after {
+  flex: 1;
+}
+.divider svg {
+  width: 1.1em;
+  height: auto;
+}
+.explore {
+  display: flex;
+  gap: 1em;
+  align-items: center;
+  justify-content: center;
+  padding: 0.8em 1.35em;
+  border-radius: 40px;
+  border: 1px solid #f8cb88;
+  color: #ffe4ad;
+  font-size: clamp(13px, 1.1cqw, 24px);
+  font-weight: 500;
+  background: #33040866;
+  box-shadow: inset 0 0 12px #ffa12b21;
+}
+.explore:hover {
+  background: #68140c;
+  box-shadow: 0 0 18px #e66a2388;
+  transform: translateY(-2px);
+}
+.facts {
+  left: 72%;
+  display: grid;
+  gap: 2.7cqh;
+  font-size: clamp(13px, 1.18cqw, 24px);
+  line-height: 1.28;
+}
+.facts div {
+  display: flex;
+  align-items: center;
+  gap: 1.25em;
+}
+.facts span {
+  display: grid;
+  place-items: center;
+  width: 3.12em;
+  aspect-ratio: 1;
+  border: 1px solid #f1be74;
+  border-radius: 50%;
+  color: #ffd678;
+  background: #36040b66;
+}
+.facts svg {
+  width: 1.58em;
+  height: auto;
+  stroke-width: 1.5;
+}
+.slides {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  z-index: 3;
+}
+.slides button {
+  width: clamp(23px, 1.8cqw, 38px);
+  height: max(6cqh, 31px);
+  display: grid;
+  place-items: center;
+}
+.slides i {
+  display: block;
+  width: clamp(8px, 0.82cqw, 15px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffe7c26b;
+  box-shadow: 0 1px 5px #47131577;
+}
+.slides button[aria-pressed='true'] i {
+  background: #ffcf76;
+  box-shadow: 0 0 12px #ff9e4d88;
+}
+.world {
+  width: min(39cqw, 73cqh);
+  position: absolute;
+  bottom: 5.5%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  filter: drop-shadow(0 0 10px #ff611929);
+}
+.world:before {
+  content: '';
+  position: absolute;
+  inset: 86% 6% 0;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #190206db 15%, #781f0d88 50%, transparent 70%);
+  filter: blur(6px);
+}
+.hints {
+  position: absolute;
+  top: 85%;
+  left: 94%;
+  display: flex;
+  gap: 6px;
+}
+.hints button {
+  display: flex;
+  gap: 6px;
+  white-space: nowrap;
+  align-items: center;
+  color: #ffe2ab;
+  font-size: 12px;
+  background: #24040dda;
+  padding: 7px 10px;
+  border-radius: 25px;
+  border: 1px solid #ffcb774d;
+}
+@media (min-width: 861px) and (max-aspect-ratio: 3/2) {
+  .home {
+    height: min(calc(100svh - var(--header) - 4vw), 55vw);
+  }
+  .headline {
+    height: 23%;
+    top: 11%;
+  }
+  .copy {
+    left: 9%;
+  }
+  .facts {
+    left: 71%;
+  }
+  .world {
+    width: 39cqw;
+  }
+}
+@media (max-width: 860px), (max-aspect-ratio: 1/1) {
+  .home {
+    width: 94%;
+    height: clamp(665px, calc(100svh - var(--header) - 26px), 1080px);
+    background:
+      radial-gradient(ellipse 80% 50% at 50% 32%, #ff371c85, transparent),
+      linear-gradient(transparent 48%, #21030dc9 85%, #1c050bd9),
+      url(/portrait.webp) center bottom/cover no-repeat;
+  }
+  .headline {
+    width: 96%;
+    left: 2%;
+    top: 8%;
+    height: min(16cqw, 14cqh);
+  }
+  .star {
+    top: 5%;
+  }
+  .star svg {
+    width: clamp(21px, 5cqw, 32px);
+  }
+  .star:before,
+  .star:after {
+    width: 13cqw;
+  }
+  .world {
+    top: calc(8% + min(12cqw, 10cqh));
+    width: min(90cqw, 43cqh);
+    bottom: auto;
+  }
+  .copy {
+    top: 71%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    font-size: clamp(16px, 2.5cqh, 24px);
+  }
+  .divider {
+    margin: 1.35cqh auto;
+  }
+  .explore {
+    font-size: clamp(14px, 2cqh, 18px);
+    padding: 0.7em 1.6em;
+  }
+  .facts {
+    top: 88%;
+    font-size: clamp(12px, 3.1cqw, 17px);
+    width: 94%;
+    left: 3%;
+    display: flex;
+    justify-content: center;
+    gap: 5cqw;
+  }
+  .facts span {
+    width: 2.55em;
+    flex-shrink: 0;
+  }
+  .facts div {
+    gap: 1.6cqw;
+    max-width: 44%;
+  }
+  .hints {
+    left: 50%;
+    transform: translateX(-50%);
+    top: 95%;
+  }
+  .hints button {
+    font-size: 11px;
+    padding: 4px 9px;
+  }
+  .slides button {
+    width: 32px;
+  }
+}
+
+.snow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+.snow i,
+.swirl i {
+  background: #fff4dc;
+  position: absolute;
+  box-shadow: 0 0 7px #ffcf97;
+  border-radius: 100%;
+  animation: float 10s linear infinite;
+}
+.snow svg {
+  position: absolute;
+  color: #ffbd66;
+  opacity: 0.56;
+  filter: drop-shadow(0 0 5px #ff7744);
+}
+@keyframes float {
+  0% {
+    opacity: 0;
+    transform: translate(-15px, -15vh);
+  }
+  40% {
+    opacity: 0.74;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(18px, 24vh);
+  }
+}
+.object {
+  aspect-ratio: 1;
+  cursor: grab;
+  touch-action: none;
+  position: relative;
+  user-select: none;
+  outline-offset: -24px;
+  border-radius: 48%;
+  -webkit-user-select: none;
+}
+.object:active {
+  cursor: grabbing;
+}
+.render,
+.poster {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.poster {
+  inset: 3.2% 3.2% 4%;
+  transform: rotate(var(--tilt));
+  transform-origin: 50% 85%;
+}
+.illustration {
+  position: absolute;
+  inset: 0;
+  -webkit-clip-path: url(#silhouette);
+  clip-path: url(#silhouette);
+  background:
+    url('/globe.webp') center/100% 100% no-repeat,
+    var(--globe-backup) center/100% 100% no-repeat;
+}
+.poster canvas {
+  position: absolute;
+  inset: 0 9% auto;
+  width: 82%;
+  height: 82%;
+  clip-path: ellipse(50% 50% at 50% 50%);
+  mask-image: linear-gradient(black 82%, transparent 90%);
+}

@@ -1,0 +1,13 @@
+.data
+.env*
+.next
+.perch
+work
+tests
+scripts
+*.zip
+*.xlsx
+*.sqlite*
+*.tsbuildinfo
+client_secret*.json
+node_modules

@@ -1,0 +1,468 @@
+.top {
+  position: sticky;
+  top: 0;
+}
+html {
+  scroll-padding-top: var(--header);
+}
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+main > .stage + .stage {
+  border-top: 1px solid var(--line);
+}
+dialog.portal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(92vw, 495px);
+  max-height: 90dvh;
+  padding: clamp(23px, 4vw, 38px);
+  background:
+    radial-gradient(ellipse at top right, #66151ca6, transparent 53%),
+    linear-gradient(135deg, #2a0713, #150913);
+  color: var(--ivory);
+  border-radius: 24px;
+  border: 1px solid #db955e9e;
+  box-shadow: 0 25px 100px #110007c9;
+  font: 16px var(--sans);
+  overflow-wrap: anywhere;
+}
+dialog.portal:has(.pair),
+dialog.portal.wide {
+  width: min(92vw, 630px);
+}
+.portal::backdrop {
+  background: #10020bbd;
+  backdrop-filter: blur(7px);
+}
+.portal h2 {
+  font-size: clamp(34px, 5vw, 46px);
+  margin: 16px 0 22px;
+}
+.portal .closePortal {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 6px;
+}
+.portal .eyebrow,
+.identity,
+.identity button,
+.submission label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.portal .eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--gold);
+}
+.portal button:not(.btn) {
+  color: var(--gold);
+  font-weight: 600;
+}
+.portal p {
+  font-size: 15px;
+  line-height: 1.5;
+  margin-top: 16px;
+  color: #f6dbd6;
+}
+.portal .fields {
+  display: grid;
+  gap: 17px;
+}
+.fields label {
+  font-size: 14px;
+}
+.portal input {
+  display: block;
+  color: white;
+  width: 100%;
+  border-radius: 9px;
+  background: #fff1fa0a;
+  padding: 12px;
+  margin-top: 6px;
+  border: 1px solid #ffd7ab4d;
+  font-size: 16px;
+}
+.portal .btn {
+  margin-top: 10px;
+  grid-column: 1/-1;
+  font-size: 15px;
+  padding: 13px 24px;
+}
+.portal p + .btn {
+  margin-top: 24px;
+}
+.identity {
+  justify-content: space-between;
+  margin-top: -10px;
+  font-size: 14px;
+}
+.submission {
+  margin: 26px 0;
+  padding: 22px;
+  background: #ffb55d09;
+  border: 1px dashed var(--line);
+  border-radius: 15px;
+}
+.submission label {
+  flex-wrap: wrap;
+  color: var(--gold);
+}
+.submission small {
+  margin-left: auto;
+  color: var(--ivory);
+}
+.submission input {
+  font-size: 14px;
+}
+.submission input::file-selector-button {
+  cursor: pointer;
+  color: var(--gold);
+  margin-right: 12px;
+}
+.submission .btn {
+  width: 100%;
+  margin-top: 16px;
+}
+.portal h3 {
+  font-size: 19px;
+}
+.portal li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  font-size: 15px;
+  border-bottom: 1px solid #ffccaa30;
+  padding: 16px 0;
+}
+.portal time {
+  display: block;
+  font-size: 12px;
+  opacity: 0.75;
+}
+.portal strong {
+  font-size: 13px;
+  color: var(--gold);
+}
+.portal strong[data-state='Uploaded'] {
+  color: #95edc6;
+}
+.portal strong[data-state='Failed'] {
+  color: #ff9289;
+}
+.portal [role='status'] {
+  color: var(--gold);
+}
+@media (min-width: 600px) {
+  .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 390px) {
+  .actions {
+    gap: 1px;
+  }
+  .loginLink {
+    padding-inline: 10px;
+  }
+  .brand {
+    font-size: 17px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+.tasks {
+  margin: 22px 0;
+  padding: 20px 0;
+  border-block: 1px solid var(--line);
+}
+.tasks .taskRow,
+.timer,
+.tasks strong,
+.emptyBoard a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tasks .taskRow {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 6px 0 10px;
+}
+.tasks h4 {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--gold);
+  margin: 22px 0 10px;
+}
+.tasks .taskCard {
+  border: 1px solid #eaa45d55;
+  border-radius: 16px;
+  margin: 14px 0;
+  padding: 18px;
+  background: linear-gradient(135deg, #ffbf6210, #36132255);
+}
+.tasks .taskCard b {
+  font-size: 18px;
+  line-height: 1.25;
+}
+.tasks .taskCard strong {
+  text-transform: capitalize;
+  background: #140711aa;
+  border: 1px solid #ffbd7938;
+  border-radius: 16px;
+  padding: 4px 10px;
+}
+.tasks .span {
+  grid-column: 1/-1;
+}
+.tasks small {
+  display: block;
+  font-size: 13px;
+  color: #f4d9c3bf;
+  line-height: 1.5;
+}
+.tasks label {
+  display: block;
+  min-width: 0;
+  font-size: 14px;
+}
+.tasks .taskCard p {
+  font-size: 14px;
+  margin: 10px 0;
+}
+.tasks :is(select, textarea) {
+  background: #210d19;
+  color: #fff6de;
+  border-radius: 9px;
+  border: 1px solid #ffe4bc4d;
+  padding: 11px;
+  width: 100%;
+  font-size: 16px;
+  margin: 7px 0;
+  resize: vertical;
+}
+.tasks .timer {
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+  font-weight: 700;
+  font-size: 19px;
+  margin: 18px 0 8px;
+}
+.tasks .timer small {
+  margin-left: auto;
+}
+.tasks .response {
+  white-space: pre-wrap;
+  padding: 14px;
+  border-left: 2px solid var(--gold);
+  background: #19081377;
+}
+.tasks a {
+  color: var(--gold);
+  text-decoration: underline;
+}
+.tasks .btn {
+  padding: 10px 17px;
+  font-size: 14px;
+}
+.tasks summary {
+  font-weight: 600;
+}
+.emptyBoard {
+  margin: clamp(32px, 7vh, 82px) auto;
+  width: min(480px, 100%);
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  color: var(--gold);
+  padding: 36px 18px;
+  background: radial-gradient(ellipse, #471121b0, transparent 70%);
+}
+.emptyBoard h2 {
+  font-size: clamp(30px, 4vw, 44px);
+}
+.emptyBoard p {
+  color: var(--ivory);
+  font-size: 15px;
+}
+.emptyBoard a {
+  margin-top: 12px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 5px;
+}
+.stage :is(h3, td) {
+  overflow-wrap: anywhere;
+}
+.stage select {
+  max-width: 100%;
+}
+@media (max-width: 600px) {
+  .tasks .taskCard {
+    padding: 14px;
+  }
+  .portal .submission {
+    padding: 15px;
+  }
+  .portal .taskCard .btn {
+    padding-inline: 12px;
+  }
+}
+
+.tasks .export {
+  width: 100%;
+  margin: 10px 0;
+}
+.tasks .rowDetails {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.rowDetails summary {
+  color: var(--gold);
+}
+html:has(dialog[open]) main * {
+  animation-play-state: paused !important;
+}
+
+.participantSearch {
+  position: relative;
+  margin-top: 14px;
+}
+.participantSearch [role='listbox'] {
+  position: absolute;
+  inset: calc(100% + 4px) 0 auto;
+  z-index: 4;
+  background: #290d19;
+  border: 1px solid #ba8359;
+  border-radius: 12px;
+  box-shadow: 0 14px 30px #0a0209aa;
+  max-height: min(34dvh, 235px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.participantSearch [role='option'] {
+  font-size: 14px;
+  padding: 13px;
+  cursor: pointer;
+  border-bottom: 1px solid #ffce8830;
+}
+.tasks .participantSearch [role='option'] b {
+  font-size: 15px;
+  color: var(--gold);
+}
+.participantSearch [role='option']:is(:hover, [aria-selected='true']) {
+  background: #733037;
+}
+
+.deadlineClock {
+  z-index: 8;
+  font: 15px/1.35 var(--sans);
+  color: var(--ivory);
+  background: linear-gradient(120deg, #4a1422, #200b18 85%);
+  border: 1px solid #cf965d99;
+  border-radius: 16px;
+  box-shadow: 0 8px 26px #12030c55;
+}
+.deadlineClock.inlineClock {
+  position: sticky;
+  top: 0;
+  margin-bottom: 18px;
+}
+.deadlineClock.floating {
+  position: fixed;
+  z-index: 30;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  right: 16px;
+  width: min(385px, calc(100vw - 32px));
+}
+.deadlineClock summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 15px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--gold);
+  border-radius: 16px;
+}
+.deadlineClock summary::-webkit-details-marker {
+  display: none;
+}
+.deadlineClock summary span {
+  flex: 1;
+  min-width: 0;
+}
+.deadlineClock summary b {
+  display: block;
+  color: var(--ivory);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deadlineClock[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.deadlineClock time {
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+  font-weight: 700;
+  text-align: right;
+  flex-shrink: 0;
+}
+.deadlineClock summary time {
+  font-size: clamp(15px, 3.6vw, 20px);
+}
+.deadlineClock[data-urgent='true'] summary time {
+  color: #ffab94;
+}
+.deadlineClock .deadlineItem,
+.deadlineClock a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 15px;
+  border-top: 1px solid #ffd69930;
+  overflow-wrap: anywhere;
+}
+.deadlineClock small {
+  display: block;
+  font-size: 12px;
+  color: #ebcdb7;
+  font-weight: 400;
+}
+.deadlineClock .deadlineItem > small {
+  max-width: 90px;
+  text-align: right;
+  flex-shrink: 0;
+}
+.deadlineClock a {
+  color: var(--gold);
+  justify-content: center;
+}
+.deadlineList {
+  max-height: min(340px, 38dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+@media (max-width: 480px) {
+  .deadlineClock summary,
+  .deadlineClock .deadlineItem {
+    gap: 6px;
+    padding: 10px;
+  }
+  .deadlineClock summary svg:first-child {
+    display: none;
+  }
+  .deadlineClock {
+    font-size: 14px;
+  }
+}
