@@ -11,6 +11,7 @@
   color-scheme: dark;
 }
 body {
+  padding-top: var(--header);
   font-family: 'Inter Variable', sans-serif;
   background: #230409;
   color: #fff9f0;
@@ -92,7 +93,8 @@ a {
   box-shadow: 0 16px 50px #08010745;
 }
 .top {
-  position: relative;
+  position: fixed;
+  inset: 0 0 auto;
   z-index: 10;
   background: linear-gradient(95deg, #200409, #18040adc 50%, #2e0308);
   border-bottom: 1px solid #da904b59;

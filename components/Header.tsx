@@ -54,19 +54,40 @@ export default function Header({ signed }: { signed: boolean }) {
   const [open, toggle] = useState(false)
   const [active, set] = useState('home')
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) if (entry.isIntersecting) set(entry.target.id)
-      },
-      { rootMargin: '-40% 0px -40%' },
-    )
-    document.querySelectorAll('main>.stage').forEach((el) => observer.observe(el))
+    const sections = Array.from(document.querySelectorAll<HTMLElement>('main > .stage'))
+    const header = document.querySelector<HTMLElement>('header.top')!
+    let starts: number[] = []
+    let current = ''
+    function trackSection() {
+      // Clamp Safari's elastic scroll and use a single threshold in both directions.
+      const y = Math.max(0, window.scrollY)
+      let index = 0
+      while (index + 1 < starts.length && y >= starts[index + 1]) index++
+      const next = sections[index]?.id || 'home'
+      if (next !== current) {
+        current = next
+        set(next)
+      }
+    }
+    function measure() {
+      const midpoint = (window.innerHeight + header.getBoundingClientRect().height) / 2
+      starts = sections.map((section) => section.getBoundingClientRect().top + window.scrollY - midpoint)
+      trackSection()
+    }
+    const observer = new ResizeObserver(measure)
+    sections.forEach((section) => observer.observe(section))
+    observer.observe(header)
+    measure()
+    window.addEventListener('scroll', trackSection, { passive: true })
+    window.addEventListener('resize', measure)
     function escape(e: KeyboardEvent) {
       if (e.key === 'Escape') toggle(false)
     }
     window.addEventListener('keydown', escape)
     return () => {
       observer.disconnect()
+      window.removeEventListener('scroll', trackSection)
+      window.removeEventListener('resize', measure)
       window.removeEventListener('keydown', escape)
     }
   }, [])

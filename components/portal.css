@@ -1,7 +1,3 @@
-.top {
-  position: sticky;
-  top: 0;
-}
 html {
   scroll-padding-top: var(--header);
 }
