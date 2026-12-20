@@ -13,7 +13,7 @@ const publicFields =
 type User = NonNullable<Awaited<ReturnType<typeof session>>>
 async function dashboard(user: User) {
   if (user.admin) {
-    const [activities, runs, participants, history, otherAdmins] = await Promise.all([
+    const [activities, runs, participants, history, admins] = await Promise.all([
       rows(`SELECT ${publicFields},u.admission AS target,a.instructions,
  CASE WHEN a.solution IS NULL THEN 'Review' ELSE 'Automatic' END AS grading
  FROM sliegh.activities a LEFT JOIN sliegh.users u ON a.target=u.id ORDER BY a.id DESC`),
@@ -27,19 +27,21 @@ async function dashboard(user: User) {
         'SELECT id,name,admission,phone,email,vml FROM sliegh.users WHERE id NOT IN (SELECT owner FROM sliegh.admins) ORDER BY name',
       ),
       rows('SELECT id,owner,class_name,changed FROM sliegh.class_history ORDER BY id DESC'),
-      user.is_owner
-        ? rows(
-            'SELECT id,name,admission,email,vml FROM sliegh.users JOIN sliegh.admins ON owner=id WHERE id<>? ORDER BY name,id',
-            user.id,
-          )
-        : undefined,
+      rows(
+        `SELECT u.id,u.name,u.admission,u.vml,CASE WHEN e.owner IS NULL THEN 'Admin' ELSE 'Owner' END AS role,
+        CASE WHEN ?=1 THEN u.email ELSE NULL END AS email
+        FROM sliegh.admins a JOIN sliegh.users u ON u.id=a.owner
+        LEFT JOIN sliegh.event_owner e ON e.owner=a.owner ORDER BY u.name,u.id`,
+        user.is_owner,
+      ),
     ])
     return json({
       admission: user.admission,
       activities,
       runs,
       participants,
-      otherAdmins,
+      admins,
+      canRemoveAdmins: !!user.is_owner,
       history,
       now: Date.now(),
       admin: true,

@@ -152,6 +152,9 @@ export default function Experience() {
           </section>
         ))}
       </main>
+      <footer className="siteFooter">
+        <a href="/privacy">Privacy policy</a>
+      </footer>
       <dialog
         className={'portal panel ' + (user && !day ? 'wide' : '')}
         ref={dialog}

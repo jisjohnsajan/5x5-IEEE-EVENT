@@ -29,7 +29,16 @@ type Review = Run & {
 }
 type State = {
   admin: boolean
-  otherAdmins?: { id: number; name: string; admission: string; email: string; vml: string | null }[]
+  admission: string
+  canRemoveAdmins: boolean
+  admins: {
+    id: number
+    name: string
+    admission: string
+    email: string | null
+    vml: string | null
+    role: 'Owner' | 'Admin'
+  }[]
   now: number
   activities: Activity[]
   participants: {
@@ -278,22 +287,6 @@ export default function Activities({
         !message && <p>Loading activities…</p>
       ) : state.admin ? (
         <>
-          {state.otherAdmins && (
-            <details className="taskCard">
-              <summary>Manage admins ({state.otherAdmins.length})</summary>
-              <p>You’re the event owner. Your admin access is protected.</p>
-              {!state.otherAdmins.length && <small>There are no other admins.</small>}
-              {state.otherAdmins.map((admin) => (
-                <div key={admin.id} className="rowDetails">
-                  <strong>
-                    {admin.name} · {vmlLabel(admin.vml)} · {admin.admission}
-                  </strong>
-                  <p>{admin.email}</p>
-                  <RoleChange participant={admin} busy={busy} submit={submit} remove />
-                </div>
-              ))}
-            </details>
-          )}
           <Roster now={now} state={state} submit={submit} busy={busy} />
           <div className="taskRow">
             <small>
@@ -582,6 +575,7 @@ function groupByOwner<T extends { owner: number }>(records: T[]) {
   for (const row of records) (grouped[row.owner] ??= []).push(row)
   return grouped
 }
+type Person = State['participants'][number] | State['admins'][number]
 function Roster({ state, busy, submit, now }: Controls) {
   const [query, search] = useState('')
   const { overall, perActivity } = useMemo(() => standings(state.runs), [state.runs])
@@ -590,7 +584,7 @@ function Roster({ state, busy, submit, now }: Controls) {
   const [selected, select] = useState<number>()
   const [open, show] = useState(false)
   const [active, highlight] = useState(-1)
-  const label = (p: State['participants'][number]) => [p.name, vmlLabel(p.vml), p.admission].join(' · ')
+  const label = (p: Person) => [p.name, vmlLabel(p.vml), p.admission].join(' · ')
   const [error, report] = useState('')
   const [saving, setSaving] = useState(false)
   async function download() {
@@ -612,17 +606,30 @@ function Roster({ state, busy, submit, now }: Controls) {
       setSaving(false)
     }
   }
-  const matches = state.participants.filter((p) =>
+  const [filter, setFilter] = useState('all')
+  const people: Person[] =
+    filter === 'admins'
+      ? state.admins
+      : filter === 'participants'
+        ? state.participants
+        : [...state.admins, ...state.participants]
+  const matches = people.filter((p) =>
     selected !== undefined
       ? p.id === selected
-      : [p.name, p.admission, p.phone, p.email, p.vml, changesByOwner[p.id]?.[0]?.class_name]
+      : [
+          p.name,
+          p.admission,
+          p.email,
+          p.vml,
+          'role' in p ? p.role : [p.phone, changesByOwner[p.id]?.[0]?.class_name].join(' '),
+        ]
           .join(' ')
           .toLowerCase()
           .includes(query.trim().toLowerCase()),
   )
   const suggestions = matches.slice(0, 10)
   const expanded = open && !!query.trim() && selected === undefined && suggestions.length > 0
-  function choose(p: State['participants'][number]) {
+  function choose(p: Person) {
     select(p.id)
     search(label(p))
     show(false)
@@ -642,7 +649,22 @@ function Roster({ state, busy, submit, now }: Controls) {
       </small>
       {error && <p role="alert">{error}</p>}
       <details className="taskCard">
-        <summary>Participants & marks ({state.participants.length})</summary>
+        <summary>All accounts ({state.participants.length + state.admins.length})</summary>
+        <select
+          aria-label="Filter accounts"
+          value={filter}
+          onChange={(e) => {
+            setFilter(e.target.value)
+            search('')
+            select(undefined)
+            highlight(-1)
+            show(false)
+          }}
+        >
+          <option value="all">Everyone ({state.participants.length + state.admins.length})</option>
+          <option value="admins">Admins ({state.admins.length})</option>
+          <option value="participants">Participants ({state.participants.length})</option>
+        </select>
         <div className="participantSearch">
           <input
             type="search"
@@ -654,7 +676,7 @@ function Roster({ state, busy, submit, now }: Controls) {
             aria-activedescendant={
               expanded && suggestions[active] ? 'participant-option-' + active : undefined
             }
-            aria-label="Search participants"
+            aria-label="Search accounts"
             placeholder="Name, VML, admission, class, phone or email"
             value={query}
             onFocus={(e) => {
@@ -688,12 +710,7 @@ function Roster({ state, busy, submit, now }: Controls) {
               }
             }}
           />
-          <div
-            id="participant-options"
-            role="listbox"
-            aria-label="Matching participants"
-            hidden={!expanded}
-          >
+          <div id="participant-options" role="listbox" aria-label="Matching accounts" hidden={!expanded}>
             {expanded &&
               suggestions.map((p, i) => (
                 <div
@@ -704,12 +721,13 @@ function Roster({ state, busy, submit, now }: Controls) {
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => choose(p)}
                 >
-                  <b>{p.name}</b> · {vmlLabel(p.vml)} · {p.admission}
+                  <b>{p.name}</b> · {vmlLabel(p.vml)} · {p.admission} ·{' '}
+                  {'role' in p ? p.role : 'Participant'}
                 </div>
               ))}
           </div>
         </div>
-        {!matches.length && <p>No participants found.</p>}
+        {!matches.length && <p>No accounts found.</p>}
         {selected !== undefined && (
           <button
             type="button"
@@ -719,10 +737,32 @@ function Roster({ state, busy, submit, now }: Controls) {
               select(undefined)
             }}
           >
-            Show all participants
+            Clear search
           </button>
         )}
         {matches.map((p) => {
+          if ('role' in p)
+            return (
+              <div className="rowDetails" key={'admin-' + p.id}>
+                <strong>{label(p)}</strong>
+                <p>
+                  {p.role === 'Owner' ? 'Event owner · Admin' : 'Admin'}
+                  {p.admission === state.admission && ' · You'}
+                </p>
+                {p.email && <p>{p.email}</p>}
+                {state.canRemoveAdmins &&
+                  p.role !== 'Owner' &&
+                  p.admission !== state.admission &&
+                  p.email && (
+                    <RoleChange
+                      participant={{ ...p, email: p.email }}
+                      busy={busy}
+                      submit={submit}
+                      remove
+                    />
+                  )}
+              </div>
+            )
           const history = changesByOwner[p.id] ?? []
           const attempts = runsByOwner[p.id] ?? []
           const marks = attempts.reduce((n, r) => n + (r.verdict === 'approved' ? r.points : 0), 0)
@@ -734,7 +774,7 @@ function Roster({ state, busy, submit, now }: Controls) {
               <p>
                 {p.email}
                 <br />
-                Phone · {p.phone}
+                Participant · Phone · {p.phone}
                 <br />
                 VML · {p.vml || 'Not entered'}
               </p>

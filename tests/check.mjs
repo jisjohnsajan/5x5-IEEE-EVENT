@@ -247,7 +247,7 @@ try {
   await fill('identifier', 'ORG01')
   await fill('password', 'sample-password')
   await button('Log in')
-  await page.getByText(/Participants & marks/).click()
+  await page.getByText(/All accounts/).click()
   for (const adm of ['ADM01', 'ADM02']) {
     const details = page.locator('.rowDetails').filter({ hasText: adm })
     await details.locator('summary').click()
@@ -257,7 +257,7 @@ try {
     )
   }
   console.log('Shared rank confirmed on the leaderboard and in the admin panel.')
-  const search = page.getByRole('combobox', { name: 'Search participants' })
+  const search = page.getByRole('combobox', { name: 'Search accounts' })
   await search.fill('taylor sn')
   const options = page.getByRole('listbox').getByRole('option')
   assert.equal(await options.count(), 2)
@@ -269,7 +269,7 @@ try {
   await search.press('Enter')
   assert.match(await page.locator('.rowDetails[open]').innerText(), /TW1/)
   await search.fill('no-such-name')
-  await visible('No participants found.')
+  await visible('No accounts found.')
   console.log('Duplicate-name lookup, VML, pointer, keyboard and no-match checks passed.')
   await search.fill('Winter2')
   await options.filter({ hasText: 'Winter2' }).click()
@@ -300,8 +300,28 @@ try {
     ).json()
   assert.equal((await signInSecond()).admin, true)
   const secondary = await (await second.get('/api/event')).json()
-  assert.equal(secondary.otherAdmins, undefined)
-  const admins = (await (await page.request.get('/api/event')).json()).otherAdmins
+  assert.equal(secondary.canRemoveAdmins, false)
+  assert.deepEqual(secondary.admins.map((a) => a.admission).sort(), ['ORG01', 'TW2'])
+  assert.ok(secondary.admins.every((a) => a.email === null))
+  assert.ok(secondary.participants.some((p) => p.admission === 'ADM01'))
+  const ordinary = await browser.newPage({
+    baseURL,
+    storageState: await second.storageState(),
+    viewport: { width: 390, height: 844 },
+  })
+  await ordinary.goto('/#login')
+  await ordinary.getByText(/All accounts/).click()
+  await ordinary.getByLabel('Filter accounts').selectOption('admins')
+  await ordinary.getByText('Event owner · Admin', { exact: true }).waitFor()
+  await ordinary.getByText('Admin · You', { exact: true }).waitFor()
+  assert.equal(await ordinary.getByText('Remove admin access').count(), 0)
+  await ordinary.getByLabel('Search accounts').fill('ORG01')
+  await ordinary.getByRole('option').filter({ hasText: 'ORG01' }).click()
+  await ordinary.getByText('Event owner · Admin', { exact: true }).waitFor()
+  await ordinary.close()
+  const admins = (await (await page.request.get('/api/event')).json()).admins.filter(
+    (a) => a.role === 'Admin',
+  )
   assert.deepEqual(
     admins.map((a) => a.admission),
     ['TW2'],
@@ -324,7 +344,7 @@ try {
     })
     assert.equal(denied.status(), 403)
   }
-  await page.getByText(/Manage admins/).click()
+  await page.getByLabel('Filter accounts').selectOption('admins')
   await button('Remove admin access')
   await button('Cancel removal')
   await button('Remove admin access')
@@ -334,6 +354,7 @@ try {
   await visible('Admin access removed for TW2. They can sign in as a participant.')
   assert.equal((await second.get('/api/export')).status(), 401)
   assert.equal((await signInSecond()).admin, false)
+  assert.equal((await (await second.get('/api/event')).json()).admins, undefined)
   assert.equal((await second.get('/api/export')).status(), 403)
   assert.equal(
     (await second.post('/api/event', { headers, form: { ...self, admission: 'TW2' } })).status(),

@@ -251,14 +251,14 @@ try {
     }
     await page.locator('.loginLink').click()
     if (!u.i) {
-      await page.getByText('Participants & marks (100)').click()
+      await page.getByText('All accounts (101)').click()
       const cards = await page.locator('.rowDetails summary').allTextContents()
       assert.equal(cards.length, 100)
       for (const p of ranked)
         assert.ok(
           cards.some((t) => t.includes(p.admission + ' · ' + p.points + ' pts · Rank ' + p.rank)),
         )
-      const input = page.getByLabel('Search participants')
+      const input = page.getByLabel('Search accounts')
       await input.fill('LOAD001')
       await page.getByRole('option', { name: /LOAD001/ }).click()
       await page.locator('.rowDetails[open]').getByText('Class history').waitFor()

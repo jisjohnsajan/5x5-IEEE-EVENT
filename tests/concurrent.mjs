@@ -163,7 +163,7 @@ try {
     await timers(players.slice(i + 1))
   }
   await button(org, 'Refresh activities').click()
-  await org.getByText(/Participants & marks/).click()
+  await org.getByText(/All accounts/).click()
   await button(players[0].page, 'Close').click()
   const board = players[0].page
   await board.reload({ waitUntil: 'domcontentloaded' })

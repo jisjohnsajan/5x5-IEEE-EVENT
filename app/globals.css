@@ -92,6 +92,25 @@ a {
   background: linear-gradient(135deg, #200a17ef, #130611dd);
   box-shadow: 0 16px 50px #08010745;
 }
+.siteFooter {
+  text-align: center;
+  padding: 22px;
+}
+.siteFooter a, .privacyPage a {
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.privacyPage {
+  max-width: 760px;
+  margin: auto;
+  padding: 0 24px 64px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.privacyPage h1 { font-size: clamp(42px, 6vw, 68px); margin: 24px 0; }
+.privacyPage h2 { font-size: 32px; margin-top: 32px; }
+.privacyPage p { margin-top: 14px; }
 .top {
   position: fixed;
   inset: 0 0 auto;
