@@ -83,6 +83,12 @@
   stroke-width: 0.42;
   letter-spacing: -4px;
 }
+/* WebKit can clip gradient paint at both ends of stretched SVG text. */
+@supports (-webkit-touch-callout: none) {
+  .headline text {
+    fill: #ffe394;
+  }
+}
 .headline i {
   position: absolute;
   display: block;
@@ -284,6 +290,10 @@
     left: 2%;
     top: 8%;
     height: min(16cqw, 14cqh);
+  }
+  .headline text {
+    fill: #ffe394;
+    stroke-width: 0.8;
   }
   .star {
     top: 5%;
