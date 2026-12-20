@@ -16,7 +16,7 @@ Use Node.js 24.15+ or 26 with npm. Run `npm ci` in the project root. For a fresh
 
 **Local SQLite.** Leave `SUPABASE_DB_URL` empty or unset. The first database request creates the directory and tables at `.data/sliegh-the-code.sqlite` or `DATABASE_PATH`. Use a persistent writable location outside `public/`. Back up the database using SQLite's backup tools or stop the server and back up the entire directory including WAL files. Switching databases does not copy users, roles, scores or submissions. A failed PostgreSQL connection will not automatically switch to SQLite.
 
-Run `npm run dev` and open [the local site](http://127.0.0.1:3000). Select **Login**, then **Register**. Registration requires full name, admission number, email, phone and an 8–256 character password. VML number and class or section are also required. The dashboard opens after registration. Returning participants can use email or admission number, case insensitively, with their password. The server stores salted Argon2id password hashes for new accounts, supports existing scrypt hashes and stores a digest of each seven-day session token. Signing out invalidates the session.
+Run `npm run dev` and open [the local site](http://127.0.0.1:3000). Select **Login**, then **Register**. Registration requires full name, admission number, email, phone and an 8–256 character password. Class or section is required. VML number is optional. The dashboard opens after registration. Returning participants can use email or admission number, case insensitively, with their password. The server stores salted Argon2id password hashes for new accounts, supports existing scrypt hashes and stores a digest of each seven-day session token. Signing out invalidates the session.
 
 ### Grant organizer access
 

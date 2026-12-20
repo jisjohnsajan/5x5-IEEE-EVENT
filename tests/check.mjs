@@ -96,11 +96,12 @@ try {
   const signup = async (n) => {
     await page.locator('a[href="#register"]').first().click()
     await page.locator('form.pair').waitFor()
-    assert.equal(await page.locator('form.pair input:required').count(), 7)
+    assert.equal(await page.locator('form.pair input:required').count(), 6)
+    assert.equal(await page.locator('input[name=vml]').evaluate((el) => el.required), false)
     await fill('name', 'Student ' + n)
     await fill('email', 'student' + n + '@example.org')
     await fill('admission', 'ADM0' + n)
-    await fill('vml', 'VML0' + n)
+    if (n === 1) await fill('vml', 'VML0' + n)
     await fill('className', 'S3 CSE')
     await fill('phone', '1234567890')
     await fill('password', 'sample-password')
@@ -125,7 +126,6 @@ try {
     name: ' ',
     admission: '@',
     phone: 'abcd',
-    vml: '  ',
     email: 'a@b',
     className: '  ',
     password: 'short',
@@ -136,10 +136,11 @@ try {
       assert.ok((await r.json()).error)
     }
   }
+  assert.equal((await register({ ...valid, vml: 'x'.repeat(51) })).status(), 400)
   await signup(1)
   for (const data of [{ admission: 'adm01' }, { email: 'STUDENT1@example.org' }])
     assert.equal((await register({ ...valid, ...data })).status(), 409)
-  console.log('All seven fields, duplicate email and admission checks passed.')
+  console.log('Six required fields, optional VML, duplicate email and admission checks passed.')
   const upload = async (name) => {
     await page
       .locator('input[type=file]')

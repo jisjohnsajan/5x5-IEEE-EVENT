@@ -110,13 +110,12 @@ export async function POST(req: NextRequest) {
     if (
       !name ||
       name.length > 100 ||
-      !vml ||
-      vml.length > 50 ||
       email.length > 254 ||
       !/^\S+@[^@\s]+\.[^@\s]+$/.test(email) ||
       email.split('@').length !== 2
     )
-      return error('Check your name, email and VML number.')
+      return error('Check your name and email.')
+    if (vml.length > 50) return error('VML number must be 50 characters or fewer.')
     if (!/^[A-Z0-9][A-Z0-9._/-]{0,39}$/.test(admission))
       return error('Use letters, numbers, dots, slashes, underscores or hyphens for admission number.')
     if (!/^\+?[0-9 ()-]{7,24}$/.test(phone) || !/^\d{7,15}$/.test(phone.replace(/\D/g, '')))
@@ -130,7 +129,7 @@ export async function POST(req: NextRequest) {
       'INSERT INTO sliegh.users(name,admission,vml,email,phone,password) VALUES(?,?,?,?,?,?) ON CONFLICT DO NOTHING RETURNING id',
       name,
       admission,
-      vml,
+      vml || null,
       email,
       phone,
       hash,

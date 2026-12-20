@@ -81,7 +81,7 @@ function About() {
 const faq = [
   [
     'How do I register?',
-    'Choose Enter Sleigh The Code and complete the registration form. All fields are required, including VML number and class.',
+    'Choose Enter Sleigh The Code and complete the registration form. Class is required. You can leave the VML number blank.',
   ],
   ['Is there a participation fee?', 'No. Registration and all five missions are free.'],
   [

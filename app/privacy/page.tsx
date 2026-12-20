@@ -11,7 +11,7 @@ export default function Privacy() {
       </p>
       <h2>Accounts and submissions</h2>
       <p>
-        Registration collects your name, admission number, VML number, email, phone number and class. We
+        Registration collects your name, admission number, optional VML number, email, phone number and class. We
         store a password hash and use a session cookie that lasts up to seven days. We record class
         changes, responses, timing, uploaded file details, reviews and scores.
       </p>

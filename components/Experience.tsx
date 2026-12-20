@@ -240,7 +240,7 @@ export default function Experience() {
                 <h2 id="dialogTitle">{register ? 'Join Sleigh The Code' : 'Welcome back'}</h2>
                 {register && (
                   <p>
-                    All fields are required. When you earn points, your name and score will appear on the
+                    Only VML is optional. When you earn points, your name and score will appear on the
                     public leaderboard.
                   </p>
                 )}
@@ -265,8 +265,8 @@ export default function Experience() {
                         <input name="admission" maxLength={40} required />
                       </label>
                       <label>
-                        VML Number
-                        <input name="vml" required maxLength={50} />
+                        VML Number (optional)
+                        <input name="vml" maxLength={50} />
                       </label>
                       <label>
                         Email ID
