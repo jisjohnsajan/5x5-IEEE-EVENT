@@ -1,6 +1,6 @@
 'use client'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Clock3, RefreshCw, Trophy, ArrowRight, ChevronDown } from 'lucide-react'
+import { Clock3, RefreshCw, Trophy, ArrowRight, ChevronDown, MessageCircle, X } from 'lucide-react'
 import { score, standings, type Timing } from '../lib/score'
 const vmlLabel = (value?: string | null) =>
   value && /^vml/i.test(value) ? value : 'VML ' + (value || '—')
@@ -54,6 +54,7 @@ type State = {
 }
 type Account = {
   admin: boolean
+  whatsappGroup?: string
   admission: string
   files: { id: number; name: string; status: string; created: number }[]
 }
@@ -153,6 +154,76 @@ type Controls = {
   busy: boolean
   submit: (e: FormEvent<HTMLFormElement>) => void
 }
+function GroupReminder({ user, activities, now }: { user: Account; activities: Activity[]; now: number }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const key = 'sleigh:group-reminder:' + user.admission
+  const [seen, setSeen] = useState(() => {
+    try {
+      return Number(localStorage.getItem(key)) || 0
+    } catch {
+      return 0
+    }
+  })
+  const running = activities.some((a) => status(a, now) === 'running')
+  // Group assignments that arrived together and never interrupt a timed attempt.
+  const notice = activities.reduce<Activity | undefined>((current, a) => {
+    if (a.started || (a.closes && a.closes <= now) || a.id <= seen) return current
+    return !current || a.id > current.id ? a : current
+  }, undefined)
+  useEffect(() => {
+    if (notice && !running && !dialog.current?.open) dialog.current?.showModal()
+  }, [notice?.id, running])
+  if (!notice || running) return null
+  function dismiss() {
+    if (!notice) return
+    setSeen(notice.id)
+    try {
+      localStorage.setItem(key, String(notice.id))
+    } catch {}
+    dialog.current?.close()
+  }
+  return (
+    <dialog
+      ref={dialog}
+      className="portal reminder"
+      aria-labelledby="groupQuestion"
+      aria-describedby="groupActivity"
+      onCancel={(event) => {
+        event.stopPropagation()
+        event.preventDefault()
+        dismiss()
+      }}
+    >
+      <button className="closePortal" aria-label="Dismiss reminder" onClick={dismiss}>
+        <X />
+      </button>
+      <div className="eyebrow">
+        <MessageCircle size={16} /> New activity
+      </div>
+      <p id="groupActivity">
+        {notice.event_name} · {notice.title}
+      </p>
+      <h2 id="groupQuestion">Have you joined the WhatsApp group?</h2>
+      <p>Join for event updates and reminders from the organizers.</p>
+      <a
+        className="btn"
+        href={user.whatsappGroup}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={() => {
+          // Keep the anchor mounted until WebKit has dispatched the navigation.
+          window.setTimeout(dismiss, 0)
+        }}
+      >
+        Join WhatsApp group <ArrowRight size={16} />
+      </a>
+      <button className="skipReminder" onClick={dismiss}>
+        Already joined
+      </button>
+    </dialog>
+  )
+}
+
 export default function Activities({
   user,
   onChange,
@@ -260,12 +331,19 @@ export default function Activities({
       if (form.get(k)) form.set(k, new Date(String(form.get(k))).toISOString())
     load(form)
   }
+  const reminder = state && !state.admin && user.whatsappGroup && (
+    <GroupReminder key={user.admission} user={user} activities={state.activities} now={now} />
+  )
   if (compact)
     return state && !state.admin ? (
-      <SubmissionClock activities={state.activities} now={now} compact />
+      <>
+        {reminder}
+        <SubmissionClock activities={state.activities} now={now} compact />
+      </>
     ) : null
   return (
     <section className="tasks">
+      {reminder}
       {state && !state.admin && (
         <SubmissionClock activities={state.activities} now={now} compact={false} />
       )}

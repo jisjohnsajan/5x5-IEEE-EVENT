@@ -32,6 +32,18 @@ dialog.portal.wide {
   background: #10020bbd;
   backdrop-filter: blur(7px);
 }
+.portal.reminder h2 {
+  font-size: clamp(28px, 6vw, 38px);
+  margin-bottom: 10px;
+}
+.reminder .btn,
+.reminder .skipReminder {
+  width: 100%;
+  min-height: 44px;
+}
+.reminder .skipReminder {
+  margin-top: 6px;
+}
 .portal h2 {
   font-size: clamp(34px, 5vw, 46px);
   margin: 16px 0 22px;
@@ -304,7 +316,7 @@ dialog.portal.wide {
   border-left: 2px solid var(--gold);
   background: #19081377;
 }
-.tasks a {
+.tasks a:not(.btn) {
   color: var(--gold);
   text-decoration: underline;
 }

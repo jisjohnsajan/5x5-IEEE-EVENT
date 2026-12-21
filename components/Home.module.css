@@ -368,7 +368,7 @@
     width: 39cqw;
   }
 }
-@media (max-width: 860px), (max-aspect-ratio: 1/1) {
+@media (max-width: 860px) and (max-aspect-ratio: 3/2), (max-aspect-ratio: 1/1) {
   .sleigh {
     --team: min(63cqw, 44cqh);
     --stop: -28cqw;
@@ -380,7 +380,7 @@
   }
   .home {
     width: 94%;
-    height: clamp(665px, calc(100svh - var(--header) - 26px), 1080px);
+    height: clamp(495px, calc(100svh - var(--header) - 26px), 1080px);
     background:
       radial-gradient(ellipse 80% 50% at 50% 32%, #ff371c85, transparent),
       linear-gradient(transparent 48%, #21030dc9 85%, #1c050bd9),
@@ -390,7 +390,7 @@
     width: 96%;
     left: 2%;
     top: 8%;
-    height: min(16cqw, 14cqh);
+    height: min(16cqw, 12cqh);
   }
   .headline text {
     fill: #ffe394;
@@ -407,8 +407,8 @@
     width: 13cqw;
   }
   .world {
-    top: calc(8% + min(12cqw, 10cqh));
-    width: min(90cqw, 43cqh);
+    top: calc(8% + min(14cqw, 11cqh));
+    width: min(90cqw, 40cqh);
     bottom: auto;
   }
   .copy {
@@ -445,7 +445,7 @@
   .hints {
     left: 50%;
     transform: translateX(-50%);
-    top: 95%;
+    top: 97%;
   }
   .hints button {
     font-size: 11px;
@@ -454,6 +454,33 @@
   .slides button {
     width: 32px;
   }
+}
+
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  .world { width: min(86cqw, 37cqh); }
+  .facts { font-size: 12px; }
+  .copy:has(.sleigh) { top: 71%; }
+  .sleigh {
+    --team: min(60cqw, 36cqh);
+    width: 14cqh;
+  }
+}
+@media (min-aspect-ratio: 3/2) and (max-height: 540px) {
+  .home {
+    width: 94%;
+    height: max(242px, calc(100svh - var(--header) - 32px));
+  }
+  .headline { height: 21%; width: 65%; left: 17.5%; }
+  .star svg { width: 6cqh; }
+  .world { width: 57cqh; bottom: 13%; z-index: 5; }
+  .hints { top: 94%; left: 50%; transform: translateX(-50%); }
+  .hints button { padding: 3px 7px; font-size: 11px; }
+  .copy { left: 5%; top: 60%; font-size: 12px; }
+  .explore { font-size: 12px; padding: 0.6em 0.9em; gap: 0.4em; }
+  .facts { left: 69%; top: 58%; font-size: 12px; }
+  .facts div { gap: 0.6em; }
+  .facts span { width: 2.3em; flex-shrink: 0; }
+  .slides { left: 80%; }
 }
 
 .snow {
@@ -476,6 +503,17 @@
   color: #ffbd66;
   opacity: 0.56;
   filter: drop-shadow(0 0 5px #ff7744);
+}
+@media (pointer: coarse), (max-width: 980px) {
+  .snow i {
+    animation: none;
+    opacity: 0.48;
+    box-shadow: none;
+  }
+  .sleigh img,
+  .headline svg {
+    filter: none;
+  }
 }
 @keyframes float {
   0% {
