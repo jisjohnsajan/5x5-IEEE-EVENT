@@ -21,13 +21,12 @@
 }
 .sleigh {
   /* Anchor the entire delivery to the final sign position. */
-  --team: min(37cqw, 67cqh, 800px);
-  --lift: 6%;
+  --team: min(27cqw, 49cqh, 590px);
+  --lift: 8%;
   --duration: 6s;
-  position: absolute;
-  right: 4%;
-  bottom: 1%;
-  width: min(16cqw, 28cqh, 260px);
+  position: relative;
+  margin: 0 auto 1cqh;
+  width: min(15cqw, 26cqh, 260px);
   z-index: 4;
   pointer-events: none;
   animation: arrive var(--duration) 0.5s both;
@@ -40,7 +39,7 @@
 .flight {
   position: absolute;
   bottom: var(--lift);
-  right: 90%;
+  left: 90%;
   width: var(--team);
   max-width: none;
   animation: depart var(--duration) 0.5s both;
@@ -56,20 +55,23 @@
 }
 @keyframes arrive {
   0% {
-    transform: translate(calc(100% + var(--team) + 6cqw), -38%);
+    transform: translate(calc(-100cqw - var(--team)), -18%);
     animation-timing-function: cubic-bezier(0.22, 0.55, 0.32, 1);
   }
-  27%, 100% {
+  27%, 37% {
+    transform: translateX(var(--stop, 0px));
+  }
+  59%, 100% {
     transform: none;
   }
 }
 @keyframes unload {
   /* Ride behind the gifts, clear the runner, then settle beside the lantern. */
   0%, 28% {
-    transform: translate(-57%, calc(-1 * var(--lift) - 0.13 * var(--team))) rotate(-8deg) scale(0.47);
+    transform: translate(57%, calc(-1 * var(--lift) - 0.13 * var(--team))) rotate(8deg) scale(0.47);
   }
   37% {
-    transform: translate(-28%, calc(-1 * var(--lift) - 0.16 * var(--team))) rotate(5deg) scale(0.65);
+    transform: translate(28%, calc(-1 * var(--lift) - 0.16 * var(--team))) rotate(-5deg) scale(0.65);
   }
   50% {
     transform: translateY(2%) rotate(-2deg);
@@ -83,20 +85,20 @@
 }
 @keyframes depart {
   0%, 28% {
-    transform: none;
+    transform: scaleX(-1);
   }
   37% {
-    transform: translateY(-8%);
+    transform: translateY(-8%) scaleX(-1);
   }
   50%, 63% {
-    transform: none;
+    transform: scaleX(-1);
   }
   72% {
-    transform: translate(-6%, -12%) rotate(2deg);
+    transform: translate(6%, -12%) rotate(-2deg) scaleX(-1);
     animation-timing-function: ease-in;
   }
   100% {
-    transform: translate(-105cqw, -100%);
+    transform: translate(105cqw, -100%) scaleX(-1);
     visibility: hidden;
   }
 }
@@ -220,6 +222,7 @@
   text-shadow: 0 1px 8px #160005;
 }
 .copy {
+  z-index: 4;
   left: 13%;
   width: max-content;
   font-size: clamp(15px, 1.45cqw, 30px);
@@ -367,11 +370,13 @@
 }
 @media (max-width: 860px), (max-aspect-ratio: 1/1) {
   .sleigh {
-    --team: min(66cqw, 48cqh);
-    --lift: 54%;
-    width: min(31cqw, 17cqh);
-    right: 1%;
-    bottom: 40%;
+    --team: min(63cqw, 44cqh);
+    --stop: -28cqw;
+    width: min(31cqw, 15cqh);
+    margin-bottom: 0.5cqh;
+  }
+  .copy:has(.sleigh) {
+    top: 72.5%;
   }
   .home {
     width: 94%;
@@ -438,7 +443,7 @@
     max-width: 44%;
   }
   .hints {
-    left: 40%;
+    left: 50%;
     transform: translateX(-50%);
     top: 95%;
   }

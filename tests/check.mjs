@@ -68,7 +68,7 @@ try {
   })
   await phone.route(/\/(globe|model)\.webp/, (route) => route.abort())
   await phone.goto('/')
-  await phone.getByText('100% online.').waitFor()
+  await phone.getByRole('img', { name: /100% online/ }).waitFor()
   const globe = phone.getByRole('img', { name: /Christmas snow globe/ })
   await globe.waitFor()
   assert.ok(

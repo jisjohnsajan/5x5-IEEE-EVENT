@@ -33,9 +33,8 @@ function About() {
   return (
     <div className={s.about}>
       <h1>
-        About
-        <br />
-        IEEE 5×5
+        <span className={s.aboutSeries}>About IEEE 5×5</span>
+        Sleigh The Code
       </h1>
       <p>
         This Christmas, join us for five days of online competition. Take on a new mission each day, and

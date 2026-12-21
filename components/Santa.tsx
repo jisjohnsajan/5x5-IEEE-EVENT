@@ -3,11 +3,11 @@ import s from './Home.module.css'
 
 export default function Santa({ paused }: { paused: boolean }) {
   return (
-    <div aria-hidden="true" className={s.sleigh} data-paused={paused}>
+    <div className={s.sleigh} data-paused={paused}>
       <Image
         className={s.sign}
         src="/online-sign.webp"
-        alt=""
+        alt="100% online. Join from anywhere."
         width={630}
         height={560}
         loading="eager"

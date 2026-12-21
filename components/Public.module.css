@@ -30,8 +30,17 @@
   text-shadow: 0 1px 10px #210508;
 }
 .about h1 {
-  font-size: clamp(65px, 7vw, 104px);
-  line-height: 0.93;
+  font-size: clamp(48px, 6.3vw, 96px);
+  line-height: 1;
+}
+.aboutSeries {
+  display: block;
+  margin-bottom: 0.42em;
+  font: 600 clamp(16px, 1.5vw, 24px)/1.2 var(--sans);
+  font-variant-numeric: lining-nums;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--gold);
 }
 .about p {
   font-size: clamp(16px, 1.45vw, 22px);
@@ -509,7 +518,7 @@
     margin-top: 0;
   }
   .about h1 {
-    font-size: clamp(52px, 12vw, 68px);
+    font-size: clamp(40px, 13vw, 68px);
   }
   .about p {
     max-width: 80%;

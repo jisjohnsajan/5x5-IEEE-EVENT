@@ -294,7 +294,7 @@ function Globe({ paused }: { paused: boolean }) {
 const slides = [
   {
     title: 'Sleigh The Code',
-    intro: ['100% online.', 'Join from anywhere.'],
+    intro: null,
     link: 'Explore the Missions',
     href: '#challenges',
   },
@@ -362,21 +362,26 @@ export default function Home({ signed, paused }: { signed: boolean; paused: bool
         <i />
       </h1>
       <section className={s.copy}>
-        <p>
-          {item.intro[0]}
-          <br />
-          {item.intro[1]}
-        </p>
-        <div className={s.divider} aria-hidden>
-          <Snowflake strokeWidth={1.25} />
-        </div>
+        {item.intro ? (
+          <>
+            <p>
+              {item.intro[0]}
+              <br />
+              {item.intro[1]}
+            </p>
+            <div className={s.divider} aria-hidden>
+              <Snowflake strokeWidth={1.25} />
+            </div>
+          </>
+        ) : (
+          <Santa paused={paused} />
+        )}
         <a href={signed ? '#login' : item.href} className={s.explore}>
           {signed ? 'My Dashboard' : item.link}
           <ArrowRight size={16} />
         </a>
       </section>
       <Globe paused={paused} />
-      <Santa paused={paused} />
       <div className={s.facts}>
         <div>
           <span>

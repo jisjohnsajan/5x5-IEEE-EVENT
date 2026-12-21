@@ -134,6 +134,10 @@ export default function Header({ signed }: { signed: boolean }) {
             <image href="/ieee-sb-vjec.png" width="223" height="226" filter="url(#branchInk)" />
           </svg>
           <strong>IEEE SB <span>VJEC</span></strong>
+          <span className="eventBrand">
+            <span>5×5</span>
+            Sleigh The Code
+          </span>
         </a>
         <nav aria-label="Main" className={open ? 'opened' : ''}>
           {links.map((label) => (
