@@ -20,99 +20,91 @@
   container-type: size;
 }
 .sleigh {
+  /* Anchor the entire delivery to the final sign position. */
+  --team: min(37cqw, 67cqh, 800px);
+  --lift: 6%;
+  --duration: 6s;
   position: absolute;
-  overflow: visible;
-  right: 3%;
-  bottom: 3%;
-  width: min(40.5cqw, 91.5cqh, 652px);
+  right: 4%;
+  bottom: 1%;
+  width: min(16cqw, 28cqh, 260px);
   z-index: 4;
   pointer-events: none;
-  filter: drop-shadow(0 3px 5px #300311ad);
+  animation: arrive var(--duration) 0.5s both;
+}
+.sleigh img {
+  display: block;
+  height: auto;
+  filter: drop-shadow(0 3px 4px #30031180);
 }
 .flight {
-  animation: deliver 5s 0.6s both;
+  position: absolute;
+  bottom: var(--lift);
+  right: 90%;
+  width: var(--team);
+  max-width: none;
+  animation: depart var(--duration) 0.5s both;
 }
 .sign {
-  transform-origin: 80% 96%;
-  animation: plant 5s 0.6s both;
+  width: 100%;
+  transform-origin: 50% 100%;
+  animation: unload var(--duration) 0.5s both;
 }
-.lead,
-.deer {
-  animation: bound 0.8s ease-in-out 7 alternate;
-}
-.stride,
-.kick {
-  transform-origin: 52px 82px;
-  animation: gallop 0.4s ease-in-out 14 alternate;
-}
-.kick {
-  transform-origin: 93px 77px;
-  animation-direction: alternate-reverse;
-}
-.lead,
-.lead .stride,
-.lead .kick {
-  animation-delay: -0.25s;
-}
-.sleigh[data-paused='true'] g {
+.sleigh[data-paused='true'],
+.sleigh[data-paused='true'] img {
   animation-play-state: paused;
 }
-@keyframes deliver {
+@keyframes arrive {
   0% {
-    transform: translate(125%, -40%);
+    transform: translate(calc(100% + var(--team) + 6cqw), -38%);
+    animation-timing-function: cubic-bezier(0.22, 0.55, 0.32, 1);
   }
-  27%,
-  49% {
-    transform: translate(0, 0);
-  }
-  60% {
-    transform: translate(-5%, -5%);
-    animation-timing-function: ease-in;
-  }
-  100% {
-    transform: translate(-105cqw, -80%);
-    visibility: hidden;
-  }
-}
-@keyframes plant {
-  0%,
-  19% {
-    transform: translateY(-22%) scale(0);
-  }
-  28% {
-    transform: translateY(-16%) scale(1);
-  }
-  33% {
-    transform: rotate(4deg);
-  }
-  37% {
-    transform: rotate(-2deg);
-  }
-  42%,
-  100% {
+  27%, 100% {
     transform: none;
   }
 }
-@keyframes bound {
-  from {
-    transform: translateY(-3px);
+@keyframes unload {
+  /* Ride behind the gifts, clear the runner, then settle beside the lantern. */
+  0%, 28% {
+    transform: translate(-57%, calc(-1 * var(--lift) - 0.13 * var(--team))) rotate(-8deg) scale(0.47);
   }
-  to {
-    transform: translateY(4px);
+  37% {
+    transform: translate(-28%, calc(-1 * var(--lift) - 0.16 * var(--team))) rotate(5deg) scale(0.65);
+  }
+  50% {
+    transform: translateY(2%) rotate(-2deg);
+  }
+  55% {
+    transform: translateY(-2%) rotate(1deg);
+  }
+  60%, 100% {
+    transform: none;
   }
 }
-@keyframes gallop {
-  from {
-    transform: rotate(-13deg);
+@keyframes depart {
+  0%, 28% {
+    transform: none;
   }
-  to {
-    transform: rotate(15deg);
+  37% {
+    transform: translateY(-8%);
+  }
+  50%, 63% {
+    transform: none;
+  }
+  72% {
+    transform: translate(-6%, -12%) rotate(2deg);
+    animation-timing-function: ease-in;
+  }
+  100% {
+    transform: translate(-105cqw, -100%);
+    visibility: hidden;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .flight {
     display: none;
   }
+  .sleigh,
   .sign {
     animation: none;
   }
@@ -338,7 +330,7 @@
 }
 .hints {
   position: absolute;
-  top: 85%;
+  top: 74%;
   left: 94%;
   display: flex;
   gap: 6px;
@@ -375,8 +367,11 @@
 }
 @media (max-width: 860px), (max-aspect-ratio: 1/1) {
   .sleigh {
-    width: min(93cqw, 51cqh);
-    bottom: 41%;
+    --team: min(66cqw, 48cqh);
+    --lift: 54%;
+    width: min(31cqw, 17cqh);
+    right: 1%;
+    bottom: 40%;
   }
   .home {
     width: 94%;
@@ -443,7 +438,7 @@
     max-width: 44%;
   }
   .hints {
-    left: 50%;
+    left: 40%;
     transform: translateX(-50%);
     top: 95%;
   }
