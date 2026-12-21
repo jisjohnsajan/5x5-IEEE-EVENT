@@ -38,6 +38,7 @@ const server = spawn(
       GOOGLE_FOLDER_ID: 'test',
       GOOGLE_REFRESH_TOKEN: 'test',
       SECURE_COOKIES: 'false',
+      WHATSAPP_GROUP_URL: 'https://chat.whatsapp.com/test?s=cl&p=i&iam=2',
     },
   },
 )
@@ -94,6 +95,7 @@ try {
     if (process.env.PREVIEWS && [1440, 375].includes(width))
       await page.screenshot({ path: 'work/home' + width + '.jpg' })
   }
+  const invite = page.getByRole('link', { name: 'Open WhatsApp' })
   const signup = async (n) => {
     await page.locator('a[href="#register"]').first().click()
     await page.locator('form.pair').waitFor()
@@ -108,6 +110,10 @@ try {
     await fill('password', 'sample-password')
     await button('Register')
     await visible('Welcome, Student ' + n)
+    await invite.waitFor()
+    assert.equal(await invite.getAttribute('href'), 'https://chat.whatsapp.com/test?s=cl&p=i&iam=2')
+    assert.equal(await invite.getAttribute('target'), '_blank')
+    assert.ok(await page.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth))
   }
   const valid = {
     name: 'Test User',
@@ -185,6 +191,7 @@ try {
   await button('Log in')
   const countdown = page.locator('.inlineClock summary')
   await countdown.waitFor()
+  await invite.waitFor()
   assert.equal(await page.getByRole('button', { name: 'Make admin' }).count(), 0)
   for (const target of ['ADM02', 'ADM01']) {
     const denied = await page.request.post('/api/event', {
@@ -252,6 +259,7 @@ try {
   await fill('password', 'sample-password')
   await button('Log in')
   await page.getByText(/All accounts/).click()
+  assert.equal(await invite.count(), 0)
   for (const adm of ['ADM01', 'ADM02']) {
     const details = page.locator('.rowDetails').filter({ hasText: adm })
     await details.locator('summary').click()

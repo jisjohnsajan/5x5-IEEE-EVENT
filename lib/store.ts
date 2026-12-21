@@ -51,6 +51,11 @@ export async function current(token: string) {
     Date.now(),
   )
 }
+export function participantInvite() {
+  const invite = process.env.WHATSAPP_GROUP_URL?.trim()
+  return invite?.startsWith('https://chat.whatsapp.com/') ? invite : undefined
+}
+
 export async function profile(user: Account) {
   const files = await rows(
     `SELECT id,name,created,CASE WHEN status='Uploading' AND created<? THEN 'Unconfirmed' ELSE status END status FROM sliegh.files WHERE owner=? ORDER BY id DESC`,
@@ -58,5 +63,6 @@ export async function profile(user: Account) {
     user.id,
   )
   const admin = !!(await one('SELECT owner FROM sliegh.admins WHERE owner=?', user.id))
-  return { name: user.name, admission: user.admission, files, admin }
+  const whatsappGroup = admin ? undefined : participantInvite()
+  return { name: user.name, admission: user.admission, files, admin, whatsappGroup }
 }

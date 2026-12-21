@@ -1,6 +1,15 @@
 'use client'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowRight, CloudUpload, FileText, LogOut, Snowflake, X } from 'lucide-react'
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CloudUpload,
+  FileText,
+  LogOut,
+  MessageCircle,
+  Snowflake,
+  X,
+} from 'lucide-react'
 import Home from './Home'
 import Header from './Header'
 import Public from './Public'
@@ -18,6 +27,7 @@ const sections = {
 }
 type Profile = {
   admin: boolean
+  whatsappGroup?: string
   name: string
   admission: string
   files: { id: number; name: string; created: number; status: string }[]
@@ -35,7 +45,7 @@ export default function Experience() {
     version.current++
     setLoading(false)
     setUser(null)
-    setMode((current) => current === 'register' ? 'login' : current)
+    setMode((current) => (current === 'register' ? 'login' : current))
     report('Your session ended. Sign in again to refresh your access.')
   }, [])
   useEffect(() => {
@@ -135,7 +145,13 @@ export default function Experience() {
     <>
       <Header signed={!!user} />
       {user && !user.admin && !mode && (
-        <Activities key={user.admission} user={user} onChange={update} onExpired={sessionEnded} compact />
+        <Activities
+          key={user.admission}
+          user={user}
+          onChange={update}
+          onExpired={sessionEnded}
+          compact
+        />
       )}
       <main>
         <section id="home" className="stage landing">
@@ -201,6 +217,19 @@ export default function Experience() {
                     <LogOut size={15} /> Sign out
                   </button>
                 </div>
+                {!user.admin && user.whatsappGroup && (
+                  <aside className="groupInvite" aria-label="Event updates">
+                    <div>
+                      <strong>
+                        <MessageCircle size={18} aria-hidden /> WhatsApp group
+                      </strong>
+                      Join the group for event updates and announcements.
+                    </div>
+                    <a href={user.whatsappGroup} target="_blank" rel="noopener noreferrer">
+                      Open WhatsApp <ArrowUpRight size={16} aria-hidden />
+                    </a>
+                  </aside>
+                )}
                 <Activities user={user} onChange={update} onExpired={sessionEnded} />
                 {!user.admin && (
                   <>

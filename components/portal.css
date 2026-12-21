@@ -97,6 +97,48 @@ dialog.portal.wide {
   margin-top: -10px;
   font-size: 14px;
 }
+.groupInvite {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  padding: 15px 16px;
+  margin-top: 20px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: linear-gradient(110deg, #ffbd5b12, #ffb55d05);
+  color: #f6dbd6;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.groupInvite div {
+  flex: 1 1 225px;
+}
+.groupInvite strong,
+.groupInvite a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--gold);
+}
+.groupInvite strong {
+  margin-bottom: 4px;
+  font-size: 16px;
+}
+.groupInvite a {
+  flex: 1 0 auto;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--gold);
+  border-radius: 99px;
+  font-weight: 600;
+}
+.groupInvite a:hover,
+.groupInvite a:focus-visible {
+  color: #350913;
+  background: var(--gold);
+}
 .submission {
   margin: 26px 0;
   padding: 22px;

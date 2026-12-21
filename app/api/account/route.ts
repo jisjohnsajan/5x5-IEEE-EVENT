@@ -2,7 +2,7 @@ import { one, rows } from '../../../lib/database'
 import { maxFileBytes, uploadMB } from '../../../lib/uploads'
 import { NextRequest, NextResponse } from 'next/server'
 import { randomBytes } from 'node:crypto'
-import { current, digest, matches, passwordHash, profile, type Account } from '../../../lib/store'
+import { current, digest, matches, participantInvite, passwordHash, profile, type Account } from '../../../lib/store'
 import { credentials, upload } from '../../../lib/drive'
 
 export const runtime = 'nodejs'
@@ -176,7 +176,7 @@ export async function POST(req: NextRequest) {
   )
   const response = reply(
     action === 'register'
-      ? { name: user.name, admission: user.admission, files: [], admin: false }
+      ? { name: user.name, admission: user.admission, files: [], admin: false, whatsappGroup: participantInvite() }
       : await profile(user),
   )
   response.cookies.set(cookie, session, {
