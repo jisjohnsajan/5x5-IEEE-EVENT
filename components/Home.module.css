@@ -327,7 +327,6 @@
   left: 50%;
   transform: translateX(-50%);
   z-index: 1;
-  filter: drop-shadow(0 0 10px #ff611929);
 }
 .world:before {
   content: '';
@@ -494,7 +493,7 @@
 .object {
   aspect-ratio: 1;
   cursor: grab;
-  touch-action: none;
+  touch-action: pan-y;
   position: relative;
   user-select: none;
   outline-offset: -24px;
@@ -512,7 +511,7 @@
 }
 .poster {
   inset: 3.2% 3.2% 4%;
-  transform: rotate(var(--tilt));
+  transform: rotate(0deg);
   transform-origin: 50% 85%;
 }
 .illustration {

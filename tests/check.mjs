@@ -75,6 +75,10 @@ try {
     await globe.evaluate((el) => getComputedStyle(el).backgroundImage.includes('data:image/jpeg')),
   )
   await phone.locator('[aria-label="Shake the globe"]').tap()
+  await phone.waitForFunction(() => {
+    const canvas = document.querySelector('[aria-label="Shake the globe"] canvas')
+    return canvas && canvas.width > 1
+  })
   assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth), 375)
   await phone.close()
   if (!process.env.TEST_PG) {

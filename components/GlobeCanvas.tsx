@@ -23,26 +23,22 @@ function Display(props: Props) {
   }, [gl, props.onLost])
   useFrame(() => {
     if (++frames.current === 2) props.onReady()
-    if (props.active && !props.reduced && !props.software) invalidate()
   })
   useEffect(() => {
     if (!props.active) return
     invalidate()
-    const ctx = gl.getContext(),
-      ext = ctx.getExtension('WEBGL_debug_renderer_info')
-    const software =
-      !!ext && /SwiftShader|llvmpipe|software/i.test(ctx.getParameter(ext.UNMASKED_RENDERER_WEBGL))
-    if (!software && !props.reduced) {
-      return
-    }
+    // Render at a bounded rate even on high-refresh monitors.
+    let moving = false
     const t = setInterval(
       () => {
-        if (!props.reduced || frames.current < 3 || props.motion.current.energy > 0) invalidate()
+        const shaking = props.motion.current.energy > 0
+        if (!props.reduced || frames.current < 3 || moving || shaking) invalidate()
+        moving = shaking
       },
-      software ? 600 : 32,
+      props.software ? 600 : 34,
     )
     return () => clearInterval(t)
-  }, [gl, invalidate, props.motion, props.reduced, props.active])
+  }, [invalidate, props.motion, props.reduced, props.active, props.software])
   return (
     <>
       <OrthographicCamera
@@ -60,9 +56,9 @@ function Display(props: Props) {
 export default function GlobeCanvas(props: Props) {
   return (
     <Canvas
-      gl={{ antialias: !props.software, alpha: true, powerPreference: 'high-performance' }}
+      gl={{ antialias: !props.software, alpha: true, powerPreference: 'default' }}
       frameloop="demand"
-      dpr={props.software ? 1 : [1, props.mobile ? 1.2 : 1.4]}
+      dpr={props.software ? 1 : [1, props.mobile ? 1 : 1.25]}
     >
       <Display {...props} />
     </Canvas>

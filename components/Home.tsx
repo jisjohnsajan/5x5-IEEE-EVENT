@@ -10,7 +10,7 @@ import {
   SmartphoneNfc,
   Snowflake,
 } from 'lucide-react'
-import FallbackSnow from './FallbackSnow'
+import { snowBurst } from './FallbackSnow'
 import Santa from './Santa'
 import s from './Home.module.css'
 const GlobeCanvas = dynamic(() => import('./GlobeCanvas'), { ssr: false })
@@ -40,8 +40,7 @@ function Globe({ paused }: { paused: boolean }) {
   const [permission, setPermission] = useState('off')
   const [live, set] = useState(false)
   const [full, toggleFull] = useState(false)
-  const lightweight = device.mobile || device.phone || device.software
-  const showGL = device.gl && (!lightweight || full)
+  const showGL = device.gl && full
   useEffect(() => {
     if (!showGL) set(false)
   }, [showGL])
@@ -51,11 +50,23 @@ function Globe({ paused }: { paused: boolean }) {
     setup((d) => ({ ...d, gl: false }))
   }, [])
   const motion = useRef({ x: 0, y: 0, energy: 0 }),
-    panel = useRef<HTMLDivElement>(null)
+    panel = useRef<HTMLDivElement>(null),
+    poster = useRef<HTMLDivElement>(null),
+    snow = useRef<HTMLCanvasElement>(null)
+  const wake = useRef<() => void>(() => {})
   useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting))
+    let inView = false
+    const update = () => setVisible(inView && !document.hidden)
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting
+      update()
+    })
+    document.addEventListener('visibilitychange', update)
     if (panel.current) observer.observe(panel.current)
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', update)
+    }
   }, [])
   const physics = useRef({ vx: 0, vy: 0, hx: 0, hy: 0 })
   const start = useRef<{ x: number; y: number; d: number } | null>(null)
@@ -65,8 +76,13 @@ function Globe({ paused }: { paused: boolean }) {
     p.vx = clamp(p.vx + dy * 0.103, 6)
     p.vy = clamp(p.vy + dx * 0.105, 7)
     a.energy = Math.min(1, a.energy + Math.hypot(dx, dy) * 0.016)
+    wake.current()
   }, [])
-  useEffect(() => {
+  function toggle3D() {
+    if (full) {
+      toggleFull(false)
+      return
+    }
     let gl = false,
       software = false
     try {
@@ -77,16 +93,20 @@ function Globe({ paused }: { paused: boolean }) {
         !!ext && /SwiftShader|llvmpipe|software/i.test(ctx?.getParameter(ext.UNMASKED_RENDERER_WEBGL))
       ctx?.getExtension('WEBGL_lose_context')?.loseContext()
     } catch {}
+    setup((d) => ({ ...d, gl, software }))
+    toggleFull(gl)
+  }
+  useEffect(() => {
     const query = matchMedia('(max-width: 760px)'),
       less = matchMedia('(prefers-reduced-motion: reduce)')
+    setup((d) => ({ ...d, gl: 'WebGL2RenderingContext' in window }))
     const update = () =>
-      setup({
-        gl,
-        software,
+      setup((d) => ({
+        ...d,
         reduced: less.matches,
         mobile: query.matches,
         phone: !!window.DeviceMotionEvent && window.isSecureContext && navigator.maxTouchPoints > 0,
-      })
+      }))
     update()
     query.addEventListener('change', update)
     less.addEventListener('change', update)
@@ -97,33 +117,55 @@ function Globe({ paused }: { paused: boolean }) {
   }, [])
   useEffect(() => {
     if (!active) return
-    const less = matchMedia('(prefers-reduced-motion: reduce)')
+    const reduced = device.reduced
+    const canvas = snow.current
+    let draw: ReturnType<typeof snowBurst> | undefined
     let id = 0,
+      prev = 0
+    wake.current = () => {
+      if (id) return
       prev = performance.now()
+      id = requestAnimationFrame(tick)
+    }
     function tick(t: number) {
-      const dt = Math.max(0, Math.min(0.05, (t - prev) / 1000))
+      // Keep the spring stable on slow frames without stretching the snow burst.
+      const elapsed = Math.max(0, (t - prev) / 1000)
+      const dt = Math.min(0.05, elapsed)
       prev = t
       const p = physics.current,
         a = motion.current
-      const ease = less.matches ? 0.25 : 1
-      const tx = less.matches ? 0 : p.hx,
-        ty = less.matches ? 0 : p.hy + 0.025 * Math.sin(t * 0.00062)
+      const ease = reduced ? 0.25 : 1
+      const tx = reduced ? 0 : p.hx,
+        ty = reduced ? 0 : p.hy
       p.vx = (p.vx - (a.x - tx) * 124 * dt) * Math.exp(-6.4 * dt)
       p.vy = (p.vy - (a.y - ty) * 98 * dt) * Math.exp(-5.8 * dt)
       a.x = clamp(a.x + p.vx * dt, 0.16 * ease)
       a.y = clamp(a.y + p.vy * dt, 0.26 * ease)
-      a.energy = Math.max(0, a.energy - dt * (less.matches ? 1.5 : 0.24))
-      if (panel.current) {
-        panel.current.style.setProperty('--tilt', a.y * 17 + 'deg')
-        panel.current.style.setProperty('--shake', String(a.energy))
+      a.energy = Math.max(0, a.energy - elapsed * (reduced ? 1.5 : 0.24))
+      const settled =
+        Math.abs(a.x - tx) + Math.abs(a.y - ty) < 0.0005 && Math.abs(p.vx) + Math.abs(p.vy) < 0.005
+      if (settled) {
+        a.x = tx
+        a.y = ty
+        p.vx = p.vy = 0
       }
-      id = requestAnimationFrame(tick)
+      if (poster.current) poster.current.style.transform = `rotate(${(a.y * 17).toFixed(2)}deg)`
+      if (canvas && !reduced && (a.energy || draw)) {
+        draw ??= snowBurst(canvas)
+        draw(t, a.energy, a.y)
+        if (!a.energy) draw = undefined
+      }
+      id = a.energy || !settled ? requestAnimationFrame(tick) : 0
     }
-    id = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(id)
-  }, [active])
+    wake.current()
+    return () => {
+      cancelAnimationFrame(id)
+      wake.current = () => {}
+      if (draw && canvas) canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height)
+    }
+  }, [active, device.reduced, live])
   useEffect(() => {
-    if (permission !== 'on') return
+    if (!active || permission !== 'on') return
     let last: number[] | undefined,
       cool = 0
     function detect(e: DeviceMotionEvent) {
@@ -142,7 +184,7 @@ function Globe({ paused }: { paused: boolean }) {
     }
     window.addEventListener('devicemotion', detect)
     return () => window.removeEventListener('devicemotion', detect)
-  }, [permission, shake])
+  }, [active, permission, shake])
   async function enable() {
     if (permission === 'on') {
       setPermission('off')
@@ -190,10 +232,12 @@ function Globe({ paused }: { paused: boolean }) {
             const r = e.currentTarget.getBoundingClientRect()
             physics.current.hy = ((e.clientX - r.x) / r.width - 0.5) * 0.18
             physics.current.hx = ((e.clientY - r.y) / r.height - 0.5) * 0.1
+            wake.current()
           }
         }}
         onPointerLeave={() => {
           physics.current.hx = physics.current.hy = 0
+          wake.current()
         }}
         onPointerUp={(e) => {
           if (start.current && start.current.d < 5) shake()
@@ -206,7 +250,7 @@ function Globe({ paused }: { paused: boolean }) {
         }}
       >
         {(!live || !showGL) && (
-          <div className={s.poster}>
+          <div className={s.poster} ref={poster}>
             <svg width="0" height="0" aria-hidden>
               <defs>
                 <clipPath id="silhouette" clipPathUnits="objectBoundingBox">
@@ -219,7 +263,7 @@ function Globe({ paused }: { paused: boolean }) {
               role="img"
               aria-label="Christmas snow globe with a robot and a winter village"
             />
-            {active && <FallbackSnow motion={motion} reduced={device.reduced} />}
+            <canvas ref={snow} aria-hidden width="1" height="1" />
           </div>
         )}
         {showGL && (
@@ -231,16 +275,8 @@ function Globe({ paused }: { paused: boolean }) {
         )}
       </div>
       <div className={s.hints}>
-        {lightweight && device.gl && (
-          <button
-            aria-label="3D mode"
-            aria-pressed={full}
-            title="Toggle 3D mode"
-            onClick={() => {
-              toggleFull(!full)
-              set(false)
-            }}
-          >
+        {device.gl && (
+          <button aria-label="3D mode" aria-pressed={full} title="Toggle 3D mode" onClick={toggle3D}>
             <Box size={15} />
             {full ? 'Lite' : '3D'}
           </button>
