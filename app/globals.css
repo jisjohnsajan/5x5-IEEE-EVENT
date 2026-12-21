@@ -137,20 +137,44 @@ a {
   align-items: center;
 }
 .brand {
-  gap: 0.65vw;
-  font: 600 clamp(24px, 1.95vw, 34px)/1 var(--serif);
-  color: #ffdda0;
+  --fade: clamp(76px, 9.4vw, 170px);
+  --slant: -26deg;
+  margin-right: var(--fade);
+  height: 100%;
+  isolation: isolate;
+  gap: 0.38em;
+  color: #0f4ca0;
+  font: 600 24px/1 var(--serif);
   white-space: nowrap;
 }
-.brand img {
-  width: clamp(46px, 4.2vw, 72px);
-  filter: drop-shadow(0 0 7px #ffb43435);
+.branchMark {
+  width: 2.04em;
+  height: 2.04em;
+  flex: none;
 }
-.brand small {
-  display: block;
-  font-size: 0.76em;
-  color: var(--ivory);
-  margin-top: 2px;
+.brand strong {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  font: 800 0.72em/1.1 var(--sans);
+  letter-spacing: 0.035em;
+}
+.brand strong span {
+  letter-spacing: 0.32em;
+  margin-right: -0.32em;
+}
+.brand strong::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(-1 * var(--fade)) 0 -100vw;
+  transform: skewX(var(--slant));
+  background: linear-gradient(to right, white calc(100% - var(--fade)),
+    #fff8f1eb calc(100% - var(--fade) * 0.8),
+    #f2cfbe80 calc(100% - var(--fade) * 0.48),
+    #de928526 calc(100% - var(--fade) * 0.2), transparent);
 }
 .bar nav {
   gap: clamp(20px, 2.55vw, 54px);
@@ -373,11 +397,10 @@ a {
     --header: 65px;
   }
   .brand {
-    font-size: 19px;
+    --fade: clamp(30px, 13vw, 72px);
+    --slant: -16deg;
+    font-size: 18px;
     gap: 4px;
-  }
-  .brand img {
-    width: 38px;
   }
   .loginLink {
     padding: 8px 15px;
@@ -399,6 +422,30 @@ a {
   }
   .stage:is(.about, .faq, .login, .register, .schedule) {
     background-position: 82% bottom;
+  }
+}
+@media (max-width: 430px) {
+  .bar .loginLink[aria-label='Dashboard'] {
+    padding: 0;
+    width: 36px;
+    height: 36px;
+  }
+  .loginLink[aria-label='Dashboard'] svg {
+    display: block;
+  }
+  .loginLink[aria-label='Dashboard'] span {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .bar .brand {
+    --fade: clamp(29px, 40vw - 99px, 45px);
+    font-size: 16px;
+    gap: 5px;
+  }
+  .bar .loginLink {
+    font-size: 13px;
+    padding-inline: 8px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -501,11 +548,8 @@ main .stage:is(.about, .faq, .schedule)::after {
   .brand {
     font-size: clamp(21px, 1.68vw, 32px);
   }
-  .brand img {
-    width: clamp(38px, 3.5vw, 64px);
-  }
   .bar nav {
-    gap: clamp(24px, 3.55vw, 74px);
+    gap: clamp(14px, 4.8vw - 33px, 65px);
     font-size: clamp(13px, 1vw, 18px);
   }
   .loginLink {

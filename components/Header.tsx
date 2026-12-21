@@ -120,10 +120,20 @@ export default function Header({ signed }: { signed: boolean }) {
     <header className="top">
       <div className="bar">
         <a href="#home" className="brand" onClick={() => toggle(false)}>
-          <img src="/logo.svg" alt="" />
-          <span>
-            IEEE 5×5<small>Sleigh The Code</small>
-          </span>
+          <svg className="branchMark" viewBox="26 44 156 156" aria-hidden="true">
+            <defs>
+              <filter id="branchInk" colorInterpolationFilters="sRGB">
+                <feColorMatrix result="ink" values="0 0 0 0 0
+                                       0 0 0 0 0
+                                       0 0 0 0 0
+                                      -1.5 0 0 0 1.25" />
+                <feFlood floodColor="currentColor" />
+                <feComposite in2="ink" operator="in" />
+              </filter>
+            </defs>
+            <image href="/ieee-sb-vjec.png" width="223" height="226" filter="url(#branchInk)" />
+          </svg>
+          <strong>IEEE SB <span>VJEC</span></strong>
         </a>
         <nav aria-label="Main" className={open ? 'opened' : ''}>
           {links.map((label) => (
@@ -139,9 +149,14 @@ export default function Header({ signed }: { signed: boolean }) {
         </nav>
         <div className="actions">
           <Music />
-          <a className="loginLink" href="#login" onClick={() => toggle(false)}>
+          <a
+            className="loginLink"
+            href="#login"
+            aria-label={signed ? 'Dashboard' : 'Login'}
+            onClick={() => toggle(false)}
+          >
             <UserRound />
-            {signed ? 'Dashboard' : 'Login'}
+            <span>{signed ? 'Dashboard' : 'Login'}</span>
           </a>
           <button
             className="mobileOnly menu"
