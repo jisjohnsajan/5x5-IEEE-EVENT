@@ -199,13 +199,13 @@ dialog.portal.wide {
   font-size: 13px;
   color: var(--gold);
 }
-.portal strong[data-state='Uploaded'] {
+.portal strong[data-state="Uploaded"] {
   color: #95edc6;
 }
-.portal strong[data-state='Failed'] {
+.portal strong[data-state="Failed"] {
   color: #ff9289;
 }
-.portal [role='status'] {
+.portal [role="status"] {
   color: var(--gold);
 }
 @media (min-width: 600px) {
@@ -386,7 +386,7 @@ html:has(dialog[open]) main * {
   position: relative;
   margin-top: 14px;
 }
-.participantSearch [role='listbox'] {
+.participantSearch [role="listbox"] {
   position: absolute;
   inset: calc(100% + 4px) 0 auto;
   z-index: 4;
@@ -398,17 +398,17 @@ html:has(dialog[open]) main * {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.participantSearch [role='option'] {
+.participantSearch [role="option"] {
   font-size: 14px;
   padding: 13px;
   cursor: pointer;
   border-bottom: 1px solid #ffce8830;
 }
-.tasks .participantSearch [role='option'] b {
+.tasks .participantSearch [role="option"] b {
   font-size: 15px;
   color: var(--gold);
 }
-.participantSearch [role='option']:is(:hover, [aria-selected='true']) {
+.participantSearch [role="option"]:is(:hover, [aria-selected="true"]) {
   background: #733037;
 }
 
@@ -470,7 +470,7 @@ html:has(dialog[open]) main * {
 .deadlineClock summary time {
   font-size: clamp(15px, 3.6vw, 20px);
 }
-.deadlineClock[data-urgent='true'] summary time {
+.deadlineClock[data-urgent="true"] summary time {
   color: #ffab94;
 }
 .deadlineClock .deadlineItem,
@@ -514,5 +514,82 @@ html:has(dialog[open]) main * {
   }
   .deadlineClock {
     font-size: 14px;
+  }
+}
+.quizEditor > div {
+  padding-block: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.quizEditor img {
+  max-width: 260px;
+  width: 100%;
+  border-radius: 12px;
+}
+.humanQuiz {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+  min-width: 0;
+}
+.quizPrompt {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 14px;
+  background: #190911;
+}
+.quizPrompt img {
+  width: 100%;
+  aspect-ratio: 3/2;
+  object-fit: contain;
+}
+.tasks .quizPrompt p {
+  padding: 14px;
+  margin: 0;
+  line-height: 1.55;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.quizSteps,
+.quizOptions {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+}
+.quizOptions {
+  gap: 12px;
+  grid-template-columns: 1fr 1fr;
+}
+.portal .humanQuiz :is(.quizSteps, .quizOptions) button {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 8px 0;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  font-size: 14px;
+  color: var(--ivory);
+}
+.portal .humanQuiz button[data-set="true"] {
+  background: #753422;
+}
+.portal .humanQuiz button:is([aria-current="step"], [aria-pressed="true"]) {
+  color: #390911;
+  background: var(--gold);
+  font-weight: 700;
+}
+.tasks .taskCard strong[role="status"] {
+  text-transform: none;
+  display: block;
+  padding: 14px;
+  color: var(--gold);
+  margin-block: 12px;
+}
+@media (max-width: 520px) {
+  .quizSteps {
+    grid-template-columns: repeat(5, 1fr);
   }
 }

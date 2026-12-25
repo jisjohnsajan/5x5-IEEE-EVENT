@@ -5,20 +5,36 @@ import { score, type Timing } from '../../../lib/score'
 
 export const runtime = 'nodejs'
 const json = (data: unknown, status = 200) =>
-  NextResponse.json(data, { status, headers: { 'Cache-Control': 'private, no-store' } })
+  NextResponse.json(data, {
+    status,
+    headers: { 'Cache-Control': 'private, no-store' },
+  })
 const fail = (error: string, status = 400) => json({ error }, status)
 const session = (req: NextRequest) => current(req.cookies.get('tv_session')?.value || '')
 const publicFields =
   'a.id,a.title,a.duration,a.fast,a.base,a.bonus,a.opens,a.closes,a.event_name,a.event_day'
 type User = NonNullable<Awaited<ReturnType<typeof session>>>
+import { prefix, photos, draw, validQuiz, type Quiz } from '../../../lib/quiz'
+import { randomUUID } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
+function template() {
+  try {
+    const q = JSON.parse(process.env.HUMAN_AI_TEMPLATE || '{}')
+    if (validQuiz(q)) return q
+  } catch {
+    return undefined
+  }
+}
+const grading = `CASE WHEN a.solution LIKE '${prefix}{%' THEN 'Human vs AI' WHEN a.solution IS NULL THEN 'Review' ELSE 'Automatic' END AS grading`
 async function dashboard(user: User) {
   if (user.admin) {
     const [activities, runs, participants, history, admins] = await Promise.all([
       rows(`SELECT ${publicFields},u.admission AS target,a.instructions,
- CASE WHEN a.solution IS NULL THEN 'Review' ELSE 'Automatic' END AS grading
+ ${grading}
  FROM sliegh.activities a LEFT JOIN sliegh.users u ON a.target=u.id ORDER BY a.id DESC`),
       rows(`SELECT r.activity,r.owner,r.started,r.deadline,r.submitted,r.verdict,r.points,r.answer,
- a.title,u.name,u.admission,f.name AS filename,f.driveid
+ CASE WHEN a.solution LIKE '${prefix}{%' THEN a.solution END AS bank,a.title,u.name,u.admission,f.name AS filename,f.driveid
  FROM sliegh.runs r JOIN sliegh.activities a ON a.id=r.activity JOIN sliegh.users u ON u.id=r.owner
  LEFT JOIN sliegh.files f ON f.id=r.attachment AND f.owner=r.owner
  WHERE r.owner NOT IN (SELECT owner FROM sliegh.admins)
@@ -38,7 +54,26 @@ async function dashboard(user: User) {
     return json({
       admission: user.admission,
       activities,
-      runs,
+      quizTemplate: template(),
+      runs: runs.map(({ bank, ...r }) => {
+        if (!bank) return r
+        const { key } = draw(
+          JSON.parse(String(bank).slice(prefix.length)),
+          Number(r.owner),
+          Number(r.activity),
+          Number(r.started),
+        )
+        return {
+          ...r,
+          answer: r.answer
+            ? [...String(r.answer)]
+                .map(
+                  (c, i) => i + 1 + '. ' + (c === 'H' ? 'Human' : 'AI') + (key[i] === c ? ' ✓' : ' ✗'),
+                )
+                .join(' · ')
+            : null,
+        }
+      }),
       participants,
       admins,
       canRemoveAdmins: !!user.is_owner,
@@ -50,13 +85,30 @@ async function dashboard(user: User) {
   const activities = await rows(
     `SELECT ${publicFields},r.started,r.deadline,r.submitted,r.points,r.verdict,
  CASE WHEN r.started IS NOT NULL THEN a.instructions ELSE NULL END AS instructions,
- CASE WHEN a.solution IS NULL THEN 'Review' ELSE 'Automatic' END AS grading
+ CASE WHEN r.verdict='running' AND r.deadline>=? AND a.solution LIKE '${prefix}{%' THEN a.solution END AS payload,
+ ${grading}
  FROM sliegh.activities a LEFT JOIN sliegh.runs r ON r.activity=a.id AND r.owner=?
  WHERE a.target IS NULL OR a.target=? ORDER BY a.opens,a.id`,
+    Date.now(),
     user.id,
     user.id,
   )
-  return json({ admission: user.admission, activities, admin: false, now: Date.now() })
+  const safe = activities.map(({ payload, ...a }) => {
+    if (!payload) return a
+    const { texts, tag } = draw(
+      JSON.parse(String(payload).slice(prefix.length)),
+      user.id,
+      Number(a.id),
+      Number(a.started),
+    )
+    return { ...a, texts, tag }
+  })
+  return json({
+    admission: user.admission,
+    activities: safe,
+    admin: false,
+    now: Date.now(),
+  })
 }
 export async function GET(req: NextRequest) {
   if (req.nextUrl.searchParams.has('public')) {
@@ -70,6 +122,30 @@ export async function GET(req: NextRequest) {
     return json({ activities, scores })
   }
   const user = await session(req)
+  const params = req.nextUrl.searchParams
+  if (user && params.has('photo')) {
+    let n = Number(params.get('photo'))
+    if (!Number.isInteger(n) || n < 1 || n > photos) return fail('Invalid photo.')
+    if (!user.admin) {
+      const id = Number(params.get('activity'))
+      if (!Number.isSafeInteger(id) || n > 5) return fail('Invalid activity.')
+      const row = await one<{ solution: string | null; started: number }>(
+        `SELECT a.solution,r.started FROM sliegh.runs r JOIN sliegh.activities a ON a.id=r.activity WHERE r.owner=? AND r.activity=? AND r.verdict='running' AND r.deadline>=?`,
+        user.id,
+        id,
+        Date.now(),
+      )
+      if (!row?.solution?.startsWith(prefix)) return fail('No active attempt.', 403)
+      n = draw(JSON.parse(row.solution.slice(prefix.length)), user.id, id, row.started).images[n - 1]
+    }
+    const bytes = await readFile(path.join(process.cwd(), 'quiz-media', String(n) + '.webp'))
+    return new NextResponse(new Uint8Array(bytes), {
+      headers: {
+        'Content-Type': 'image/webp',
+        'Cache-Control': 'private, no-store',
+      },
+    })
+  }
   return user ? dashboard(user) : fail('Sign in again.', 401)
 }
 export async function POST(req: NextRequest) {
@@ -155,16 +231,31 @@ export async function POST(req: NextRequest) {
   }
   if (action === 'publish') {
     if (!user.admin) return fail('Organizer access required.', 403)
+    const quiz = field('kind') === 'human-ai'
+    const texts = form.getAll('passage').map((v) => String(v).trim())
+    const data = {
+      texts,
+      salt: randomUUID(),
+      key: Array.from({ length: texts.length + photos }, (_, i) => field('choice' + i))
+        .map((c) => (c === 'H' || c === 'A' ? c : '-'))
+        .join(''),
+    }
+    if (quiz && !validQuiz(data))
+      return fail(
+        'Use 5–20 distinct passages. Label each item, including at least two of each origin per section.',
+      )
+    if (!quiz && field('solution').toLowerCase().startsWith(prefix))
+      return fail('Reserved answer format.')
     const title = field('title'),
       instructions = field('instructions'),
-      solution = field('solution'),
+      solution = quiz ? prefix + JSON.stringify(data) : field('solution'),
       target = field('target').toUpperCase()
-    const base = Number(field('base')),
-      bonus = Number(field('bonus')),
-      duration = Number(field('duration')) * 60000,
-      fast = Number(field('fast')) * 60000
+    const base = quiz ? 100 : Number(field('base')),
+      bonus = quiz ? 0 : Number(field('bonus')),
+      duration = quiz ? 3600000 : Number(field('duration')) * 60000,
+      fast = quiz ? 60000 : Number(field('fast')) * 60000
     const opens = field('opens') ? Date.parse(field('opens')) : now,
-      closes = field('closes') ? Date.parse(field('closes')) : null
+      closes = field('closes') ? Date.parse(field('closes')) : quiz ? opens + 5 * 86400000 : null
     const eventName = form.has('eventName') ? field('eventName') : 'Sleigh The Code'
     const eventDay = form.has('eventDay') ? Number(field('eventDay')) : null
     if (
@@ -179,7 +270,7 @@ export async function POST(req: NextRequest) {
       title.length > 90 ||
       !instructions ||
       instructions.length > 5000 ||
-      solution.length > 300
+      (!quiz && solution.length > 300)
     )
       return fail('Check the title, instructions and answer length.')
     if (
@@ -296,13 +387,23 @@ export async function POST(req: NextRequest) {
       )))
   )
     return fail('Choose your own successful upload from this attempt.')
-  const verdict =
-    rule.solution === null
+  const quiz: Quiz | null = rule.solution?.startsWith(prefix + '{')
+    ? JSON.parse(rule.solution.slice(prefix.length))
+    : null
+  if (quiz && !/^[HA]{10}$/.test(answer)) return fail('Answer all ten questions.')
+  const verdict = quiz
+    ? 'approved'
+    : rule.solution === null
       ? 'pending'
       : rule.solution.toLowerCase() === answer.toLowerCase()
         ? 'approved'
         : 'rejected'
-  const points = verdict === 'rejected' ? 0 : score(rule, now - run.started)
+  const expected = quiz ? draw(quiz, user.id, id, run.started).key : ''
+  const points = quiz
+    ? [...answer].filter((v, i) => expected[i] === v).length * 10
+    : verdict === 'rejected'
+      ? 0
+      : score(rule, now - run.started)
   const saved = await one(
     `UPDATE sliegh.runs SET submitted=?,answer=?,attachment=?,verdict=?,points=?
  WHERE activity=? AND owner=? AND verdict='running' AND deadline>=? RETURNING activity`,

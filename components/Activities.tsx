@@ -1,10 +1,17 @@
 'use client'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Clock3, RefreshCw, Trophy, ArrowRight, ChevronDown, MessageCircle, X } from 'lucide-react'
+import { HumanAI, QuizEditor, type Bank } from './HumanAI'
 import { score, standings, type Timing } from '../lib/score'
 const vmlLabel = (value?: string | null) =>
   value && /^vml/i.test(value) ? value : 'VML ' + (value || '—')
-type Run = { started: number; deadline: number; submitted: number; points: number; verdict: string }
+type Run = {
+  started: number
+  deadline: number
+  submitted: number
+  points: number
+  verdict: string
+}
 type Activity = Timing &
   Run & {
     id: number
@@ -16,6 +23,8 @@ type Activity = Timing &
     closes: number | null
     target: string
     grading: string
+    texts?: string[]
+    tag?: string
   }
 type Review = Run & {
   activity: number
@@ -28,6 +37,7 @@ type Review = Run & {
   filename: string
 }
 type State = {
+  quizTemplate?: Bank
   admin: boolean
   admission: string
   canRemoveAdmins: boolean
@@ -59,7 +69,10 @@ type Account = {
   files: { id: number; name: string; status: string; created: number }[]
 }
 const date = (ms: number) =>
-  new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+  new Date(ms).toLocaleString(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  })
 function clock(ms: number) {
   const seconds = Math.max(0, Math.ceil(ms / 1000))
   return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
@@ -154,7 +167,15 @@ type Controls = {
   busy: boolean
   submit: (e: FormEvent<HTMLFormElement>) => void
 }
-function GroupReminder({ user, activities, now }: { user: Account; activities: Activity[]; now: number }) {
+function GroupReminder({
+  user,
+  activities,
+  now,
+}: {
+  user: Account
+  activities: Activity[]
+  now: number
+}) {
   const dialog = useRef<HTMLDialogElement>(null)
   const key = 'sleigh:group-reminder:' + user.admission
   const [seen, setSeen] = useState(() => {
@@ -239,6 +260,7 @@ export default function Activities({
   const [now, tick] = useState(0)
   const [busy, pending] = useState(false)
   const [message, say] = useState('')
+  const [quiz, quizMode] = useState(false)
   const [show, compose] = useState(false)
   const generation = useRef(0)
   const offset = useRef(0)
@@ -397,12 +419,40 @@ export default function Activities({
                 <input name="eventDay" type="number" min="1" max="366" required defaultValue={1} />
               </label>
               <label className="span">
+                Activity type
+                <select
+                  name="kind"
+                  value={quiz ? 'human-ai' : 'standard'}
+                  onChange={(e) => quizMode(e.target.value === 'human-ai')}
+                >
+                  <option value="standard">Standard response</option>
+                  <option value="human-ai">Human vs AI</option>
+                </select>
+              </label>
+              <label className="span">
                 Activity title
-                <input name="title" required maxLength={90} />
+                <input
+                  key={String(quiz)}
+                  defaultValue={quiz ? 'Human vs AI' : ''}
+                  name="title"
+                  required
+                  maxLength={90}
+                />
               </label>
               <label className="span">
                 Instructions shown after starting
-                <textarea name="instructions" rows={4} maxLength={5000} required />
+                <textarea
+                  key={String(quiz)}
+                  defaultValue={
+                    quiz
+                      ? 'Decide whether each passage and photo was created by a human or AI. Work independently, without search tools. Review all ten before submitting.'
+                      : ''
+                  }
+                  name="instructions"
+                  rows={4}
+                  maxLength={5000}
+                  required
+                />
               </label>
               <label className="span">
                 Assign to
@@ -415,43 +465,49 @@ export default function Activities({
                   ))}
                 </select>
               </label>
-              <label className="span">
-                Correct answer (optional)
-                <input
-                  name="solution"
-                  maxLength={300}
-                  autoComplete="off"
-                  placeholder="Leave blank for manual review"
-                />
-              </label>
-              <small className="span">
-                Exact answers ignore case and outer spaces. Manual review accepts written responses with
-                an optional file.
-              </small>
-              <label>
-                Time limit (minutes)
-                <input name="duration" type="number" min="1" max="1440" required defaultValue="20" />
-              </label>
-              <label>
-                Bonus window (minutes)
-                <input
-                  name="fast"
-                  type="number"
-                  min="0.1"
-                  step="0.1"
-                  max="1439"
-                  required
-                  defaultValue="5"
-                />
-              </label>
-              <label>
-                Base points
-                <input name="base" type="number" min="1" max="10000" required defaultValue="100" />
-              </label>
-              <label>
-                Speed bonus
-                <input name="bonus" type="number" min="0" max="10000" required defaultValue="25" />
-              </label>
+              {quiz ? (
+                <QuizEditor bank={state.quizTemplate} />
+              ) : (
+                <>
+                  <label className="span">
+                    Correct answer (optional)
+                    <input
+                      name="solution"
+                      maxLength={300}
+                      autoComplete="off"
+                      placeholder="Leave blank for manual review"
+                    />
+                  </label>
+                  <small className="span">
+                    Exact answers ignore case and outer spaces. Manual review accepts written responses
+                    with an optional file.
+                  </small>
+                  <label>
+                    Time limit (minutes)
+                    <input name="duration" type="number" min="1" max="1440" required defaultValue="20" />
+                  </label>
+                  <label>
+                    Bonus window (minutes)
+                    <input
+                      name="fast"
+                      type="number"
+                      min="0.1"
+                      step="0.1"
+                      max="1439"
+                      required
+                      defaultValue="5"
+                    />
+                  </label>
+                  <label>
+                    Base points
+                    <input name="base" type="number" min="1" max="10000" required defaultValue="100" />
+                  </label>
+                  <label>
+                    Speed bonus
+                    <input name="bonus" type="number" min="0" max="10000" required defaultValue="25" />
+                  </label>
+                </>
+              )}
               <label>
                 Opening date and time
                 <input type="datetime-local" name="opens" />
@@ -462,8 +518,9 @@ export default function Activities({
               </label>
               <small className="span">
                 Times use {Intl.DateTimeFormat().resolvedOptions().timeZone}. Day is a label. Pick
-                calendar dates above or leave blank to open immediately with no fixed deadline. The
-                earlier of the timer and deadline applies. Publishing locks these rules.
+                calendar dates above or leave blank to open immediately{' '}
+                {quiz ? 'for five days' : 'with no fixed deadline'}. The earlier of the timer and
+                deadline applies. Publishing locks these rules.
               </small>
               <button className="btn" disabled={busy}>
                 Publish activity <ArrowRight size={17} />
@@ -561,6 +618,7 @@ function Participant({ state, now, busy, submit, user }: Controls & { user: Acco
       </div>
       {!state.activities.length && <p>Your organizer hasn’t assigned any activities yet.</p>}
       {state.activities.map((a) => {
+        const isQuiz = a.grading === 'Human vs AI'
         const phase =
           status(a, now) ||
           (now < a.opens ? 'scheduled' : a.closes && now >= a.closes ? 'closed' : 'ready')
@@ -572,7 +630,8 @@ function Participant({ state, now, busy, submit, user }: Controls & { user: Acco
               <strong>{phase}</strong>
             </div>
             <small>
-              {a.grading} · {a.duration / 60000} min · {a.base} pts + {a.bonus} bonus
+              {a.grading} · {a.duration / 60000} min ·{' '}
+              {isQuiz ? '10 × 10 pts' : a.base + ' pts + ' + a.bonus + ' bonus'}
             </small>
             <small>
               {a.event_name} {a.event_day && '· Day ' + a.event_day}
@@ -585,8 +644,14 @@ function Participant({ state, now, busy, submit, user }: Controls & { user: Acco
             {['ready', 'running'].includes(phase) && (
               <>
                 <p>
-                  Finish within {a.fast / 60000} min for the bonus. After that, points decrease until
-                  time runs out. One attempt only.
+                  {isQuiz ? (
+                    'One attempt. The hour starts when you press Start. Work alone without search tools.'
+                  ) : (
+                    <>
+                      Finish within {a.fast / 60000} min for the bonus. After that, points decrease until
+                      time runs out. One attempt only.
+                    </>
+                  )}
                 </p>
                 {a.closes && <p>Closes {date(a.closes)}, even if your timer has time left.</p>}
               </>
@@ -600,7 +665,19 @@ function Participant({ state, now, busy, submit, user }: Controls & { user: Acco
                 </button>
               </form>
             )}
-            {phase === 'running' && (
+            {phase === 'running' && isQuiz && a.texts && a.tag && (
+              <form onSubmit={submit}>
+                <input type="hidden" name="action" value="submit" />
+                <input type="hidden" name="id" value={a.id} />
+                <div className="timer">
+                  <Clock3 size={18} />
+                  {clock(a.deadline - now)}
+                </div>
+                <p>{a.instructions}</p>
+                <HumanAI key={a.tag} texts={a.texts} tag={a.tag} id={a.id} busy={busy} />
+              </form>
+            )}
+            {phase === 'running' && !isQuiz && (
               <form onSubmit={submit}>
                 <input type="hidden" name="action" value="submit" />
                 <input type="hidden" name="id" value={a.id} />
@@ -635,7 +712,15 @@ function Participant({ state, now, busy, submit, user }: Controls & { user: Acco
             {phase === 'pending' && <p>Awaiting review · {a.points} points if approved</p>}
             {phase === 'approved' && (
               <p>
-                +{a.points} points · Finished in {clock(a.submitted - a.started)}
+                {isQuiz ? (
+                  <strong role="status">
+                    Hooray, you did it! {a.points / 10}/10 correct · {a.points} points added to your
+                    account.
+                  </strong>
+                ) : (
+                  <>+{a.points} points · </>
+                )}{' '}
+                Finished in {clock(a.submitted - a.started)}
               </p>
             )}
             {['expired', 'rejected', 'closed'].includes(phase) && (
