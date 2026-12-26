@@ -1,6 +1,8 @@
 'use client'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Clock3, RefreshCw, Trophy, ArrowRight, ChevronDown, MessageCircle, X } from 'lucide-react'
+import { Heist, HeistEditor } from './Heist'
+import { Arena, ArenaEditor } from './Arena'
 import { HumanAI, QuizEditor, type Bank } from './HumanAI'
 import { score, standings, type Timing } from '../lib/score'
 const vmlLabel = (value?: string | null) =>
@@ -37,6 +39,8 @@ type Review = Run & {
   filename: string
 }
 type State = {
+  heistKey: string
+  arenaKey: string
   quizTemplate?: Bank
   admin: boolean
   admission: string
@@ -260,7 +264,11 @@ export default function Activities({
   const [now, tick] = useState(0)
   const [busy, pending] = useState(false)
   const [message, say] = useState('')
-  const [quiz, quizMode] = useState(false)
+  const [scheduled, schedule] = useState(false)
+  const [kind, quizMode] = useState('standard')
+  const heist = kind === 'heist'
+  const arena = kind === 'arena',
+    quiz = kind !== 'standard'
   const [show, compose] = useState(false)
   const generation = useRef(0)
   const offset = useRef(0)
@@ -301,9 +309,15 @@ export default function Activities({
                 body.get('confirmAdmission') +
                 '. They can sign in as a participant.',
             )
+          if (body.get('action') === 'release') say('Activity is open now.')
           if (body.get('action') === 'publish') {
             compose(false)
-            say('Activity published.')
+            say(
+              Date.parse(String(body.get('opens'))) > data.now
+                ? 'Activity scheduled.'
+                : 'Activity published.',
+            )
+            schedule(false)
           }
         }
       } catch {
@@ -416,37 +430,49 @@ export default function Activities({
               </label>
               <label>
                 Event day
-                <input name="eventDay" type="number" min="1" max="366" required defaultValue={1} />
+                <input
+                  key={kind}
+                  name="eventDay"
+                  type="number"
+                  min="1"
+                  max="366"
+                  required
+                  defaultValue={heist ? 3 : arena ? 2 : 1}
+                />
               </label>
               <label className="span">
                 Activity type
-                <select
-                  name="kind"
-                  value={quiz ? 'human-ai' : 'standard'}
-                  onChange={(e) => quizMode(e.target.value === 'human-ai')}
-                >
+                <select name="kind" value={kind} onChange={(e) => quizMode(e.target.value)}>
                   <option value="standard">Standard response</option>
+                  <option value="heist">The Digital Heist</option>
+                  <option value="arena">Algorithm Arena</option>
                   <option value="human-ai">Human vs AI</option>
                 </select>
               </label>
               <label className="span">
                 Activity title
                 <input
-                  key={String(quiz)}
-                  defaultValue={quiz ? 'Human vs AI' : ''}
+                  key={kind}
+                  defaultValue={
+                    heist ? 'The Digital Heist' : arena ? 'Algorithm Arena' : quiz ? 'Human vs AI' : ''
+                  }
                   name="title"
                   required
                   maxLength={90}
                 />
               </label>
               <label className="span">
-                Instructions shown after starting
+                {quiz ? 'Instructions visible before starting' : 'Instructions shown after starting'}
                 <textarea
-                  key={String(quiz)}
+                  key={kind}
                   defaultValue={
-                    quiz
-                      ? 'Decide whether each passage and photo was created by a human or AI. Work independently, without search tools. Review all ten before submitting.'
-                      : ''
+                    heist
+                      ? 'Type your answer to Question 1 in CAPITAL LETTERS only. Select one answer for each remaining question.'
+                      : arena
+                        ? 'Choose one answer per puzzle. Review all five before submitting.'
+                        : quiz
+                          ? 'Decide whether each passage and photo was created by a human or AI. Work independently, without search tools. Review all ten before submitting.'
+                          : ''
                   }
                   name="instructions"
                   rows={4}
@@ -465,7 +491,11 @@ export default function Activities({
                   ))}
                 </select>
               </label>
-              {quiz ? (
+              {heist ? (
+                <HeistEditor answer={state.heistKey} />
+              ) : arena ? (
+                <ArenaEditor answers={state.arenaKey} />
+              ) : quiz ? (
                 <QuizEditor bank={state.quizTemplate} />
               ) : (
                 <>
@@ -510,7 +540,12 @@ export default function Activities({
               )}
               <label>
                 Opening date and time
-                <input type="datetime-local" name="opens" />
+                <input
+                  type="datetime-local"
+                  name="opens"
+                  required={scheduled}
+                  onChange={(e) => schedule(!!e.target.value)}
+                />
               </label>
               <label>
                 Submission deadline
@@ -520,10 +555,11 @@ export default function Activities({
                 Times use {Intl.DateTimeFormat().resolvedOptions().timeZone}. Day is a label. Pick
                 calendar dates above or leave blank to open immediately{' '}
                 {quiz ? 'for five days' : 'with no fixed deadline'}. The earlier of the timer and
-                deadline applies. Publishing locks these rules.
+                deadline applies. Set a future opening to schedule. You can publish early without moving
+                the deadline.
               </small>
               <button className="btn" disabled={busy}>
-                Publish activity <ArrowRight size={17} />
+                {scheduled ? 'Schedule activity' : 'Publish activity'} <ArrowRight size={17} />
               </button>
             </form>
           )}
@@ -588,13 +624,37 @@ function Reviews({ state, now, busy, submit }: Controls) {
           Show more attempts ({limit} of {state.runs.length})
         </button>
       )}
-      <h4>Published activities</h4>
+      <h4>Scheduled and published activities</h4>
       {state.activities.map((a) => (
         <details className="taskCard" key={a.id}>
           <summary>
-            {a.event_name} {a.event_day && '· Day ' + a.event_day} · {a.title} · {a.target || 'Everyone'}
+            {a.event_name} {a.event_day && '· Day ' + a.event_day} · {a.title} · {a.target || 'Everyone'}{' '}
+            {a.opens > now && '· Scheduled'}
           </summary>
           <p>{a.instructions}</p>
+          {a.opens > now && (
+            <form
+              onSubmit={(e) => {
+                if (
+                  window.confirm(
+                    'Open ' +
+                      a.title +
+                      ' now for ' +
+                      (a.target || 'all participants') +
+                      '? The deadline will stay the same.',
+                  )
+                )
+                  submit(e)
+                else e.preventDefault()
+              }}
+            >
+              <input type="hidden" name="action" value="release" />
+              <input type="hidden" name="id" value={a.id} />
+              <button className="btn" disabled={busy}>
+                Publish now
+              </button>
+            </form>
+          )}
           <small>
             {a.grading} · {a.duration / 60000} min · {a.base} + {a.bonus} pts · {date(a.opens)}
             {a.closes ? ' – ' + date(a.closes) : ''}
@@ -618,7 +678,9 @@ function Participant({ state, now, busy, submit, user }: Controls & { user: Acco
       </div>
       {!state.activities.length && <p>Your organizer hasn’t assigned any activities yet.</p>}
       {state.activities.map((a) => {
-        const isQuiz = a.grading === 'Human vs AI'
+        const isHeist = a.grading === 'The Digital Heist'
+        const isArena = isHeist || a.grading === 'Algorithm Arena'
+        const isQuiz = isArena || a.grading === 'Human vs AI'
         const phase =
           status(a, now) ||
           (now < a.opens ? 'scheduled' : a.closes && now >= a.closes ? 'closed' : 'ready')
@@ -631,11 +693,12 @@ function Participant({ state, now, busy, submit, user }: Controls & { user: Acco
             </div>
             <small>
               {a.grading} · {a.duration / 60000} min ·{' '}
-              {isQuiz ? '10 × 10 pts' : a.base + ' pts + ' + a.bonus + ' bonus'}
+              {isArena ? '5 × 20 pts' : isQuiz ? '10 × 10 pts' : a.base + ' pts + ' + a.bonus + ' bonus'}
             </small>
             <small>
               {a.event_name} {a.event_day && '· Day ' + a.event_day}
             </small>
+            {['scheduled', 'ready'].includes(phase) && a.instructions && <p>{a.instructions}</p>}
             {phase === 'scheduled' && (
               <p>
                 Opens {date(a.opens)} {a.closes && '· Submit by ' + date(a.closes)}
@@ -665,7 +728,7 @@ function Participant({ state, now, busy, submit, user }: Controls & { user: Acco
                 </button>
               </form>
             )}
-            {phase === 'running' && isQuiz && a.texts && a.tag && (
+            {phase === 'running' && isQuiz && (isArena || (a.texts && a.tag)) && (
               <form onSubmit={submit}>
                 <input type="hidden" name="action" value="submit" />
                 <input type="hidden" name="id" value={a.id} />
@@ -674,7 +737,21 @@ function Participant({ state, now, busy, submit, user }: Controls & { user: Acco
                   {clock(a.deadline - now)}
                 </div>
                 <p>{a.instructions}</p>
-                <HumanAI key={a.tag} texts={a.texts} tag={a.tag} id={a.id} busy={busy} />
+                {isHeist ? (
+                  <Heist
+                    key={a.started}
+                    storage={['heist', state.admission, a.id, a.started].join(':')}
+                    busy={busy}
+                  />
+                ) : isArena ? (
+                  <Arena
+                    key={a.started}
+                    storage={['arena', state.admission, a.id, a.started].join(':')}
+                    busy={busy}
+                  />
+                ) : (
+                  <HumanAI key={a.tag} texts={a.texts!} tag={a.tag!} id={a.id} busy={busy} />
+                )}
               </form>
             )}
             {phase === 'running' && !isQuiz && (
@@ -714,8 +791,8 @@ function Participant({ state, now, busy, submit, user }: Controls & { user: Acco
               <p>
                 {isQuiz ? (
                   <strong role="status">
-                    Hooray, you did it! {a.points / 10}/10 correct · {a.points} points added to your
-                    account.
+                    Hooray, you did it! {isArena ? a.points / 20 + '/5' : a.points / 10 + '/10'} correct
+                    · {a.points} points added to your account.
                   </strong>
                 ) : (
                   <>+{a.points} points · </>

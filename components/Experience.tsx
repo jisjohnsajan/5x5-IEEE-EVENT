@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import Home from './Home'
 import Header from './Header'
-import Public from './Public'
+import Public, { missionFor } from './Public'
 import Activities from './Activities'
 import { useEvent } from './data'
 import { maxFileBytes, uploadMB } from '../lib/uploads'
@@ -141,6 +141,12 @@ export default function Experience() {
   }
   const register = mode === 'register'
   const day = Number(mode.split('-')[1])
+  const mission = missionFor(event, day)
+  const guide = [
+    'Decide whether each of five passages and five photos was created by a human or AI. Each correct answer earns 10 points.',
+    'Solve five logic and algorithm puzzles. Choose one answer per puzzle. Each correct answer earns 20 points.',
+    'Type your first answer in CAPITAL LETTERS only. Select one answer for each of the remaining four security puzzles. Each correct answer earns 20 points.',
+  ][day - 1]
   return (
     <>
       <Header signed={!!user} />
@@ -196,11 +202,24 @@ export default function Experience() {
             </div>
             {day ? (
               <>
-                <h2 id="dialogTitle">{event.activities[day - 1]?.title || 'Mission ' + day}</h2>
+                <h2 id="dialogTitle">{missionFor(event, day).title || 'Day ' + day}</h2>
+                <p>{guide || 'Instructions will appear when the organizer announces this mission.'}</p>
+                {guide && (
+                  <p>
+                    One attempt · 60 minutes from Start. Review all answers before submitting. The event
+                    deadline applies even if your timer has time left.
+                  </p>
+                )}
                 <p>
-                  {event.activities[day - 1]
-                    ? 'Log in to see the time limit and start your attempt.'
-                    : 'The organizer will announce this activity soon.'}
+                  {mission.activity
+                    ? 'Opens ' +
+                      new Date(mission.activity.opens).toLocaleString() +
+                      (mission.activity.closes
+                        ? ' · Submit by ' + new Date(mission.activity.closes).toLocaleString()
+                        : '')
+                    : day === 3
+                      ? 'Planned for 28 December at 00:01 IST. Awaiting publication.'
+                      : ''}
                 </p>
                 <button className="btn" onClick={() => setMode('register')}>
                   {user ? 'Open dashboard' : 'Join the event'} <ArrowRight size={18} />

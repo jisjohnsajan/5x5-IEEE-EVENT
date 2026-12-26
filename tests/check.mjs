@@ -183,7 +183,7 @@ try {
     await button('Sign out')
   }
   await page.locator('a[href="#mission-1"]').first().click()
-  await page.locator('dialog').getByText('Mission 1', { exact: true }).waitFor()
+  await page.locator('dialog').getByText('Human vs AI', { exact: true }).waitFor()
   await button('Close')
   await button('Do I need to attend in person?')
   await page.getByText('Sleigh The Code is entirely online.').waitFor()

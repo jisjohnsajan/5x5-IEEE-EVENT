@@ -127,6 +127,12 @@ function FAQ() {
   )
 }
 
+export function missionFor(event: LiveEvent, day: number) {
+  const activity = event.activities.find((a) => a.event_day === day)
+  const title = ['Human vs AI', 'Algorithm Arena', 'Digital Heist'][day - 1] ?? activity?.title ?? ''
+  return { activity, title }
+}
+
 function Missions({ missions, event }: { missions: string[]; event: LiveEvent }) {
   return (
     <div className={s.missions}>
@@ -141,11 +147,11 @@ function Missions({ missions, event }: { missions: string[]; event: LiveEvent })
           >
             <span className={s.category}>
               <Snowflake size={15} />
-              {event.activities[i] ? 'Announced' : 'Coming soon'}
+              {missionFor(event, i + 1).activity ? 'Announced' : 'Coming soon'}
             </span>
             <MissionArt index={i % 5} />
             <div>
-              <span className={s.day}>Day {event.activities[i]?.event_day ?? i + 1}</span>
+              <span className={s.day}>Day {i + 1}</span>
               <h3>{name}</h3>
             </div>
             <ChevronRight className={s.mobileArrow} />
@@ -189,6 +195,7 @@ function scheduleFile(event: LiveEvent) {
   )
 }
 function Schedule({ event, missions }: { event: LiveEvent; missions: string[] }) {
+  const days = missions.map((_, i) => missionFor(event, i + 1).activity)
   return (
     <div className={s.schedule}>
       <Heading
@@ -209,19 +216,19 @@ function Schedule({ event, missions }: { event: LiveEvent; missions: string[] })
                 </span>
                 <span>
                   <small>
-                    {event.activities[i]
+                    {days[i]
                       ? [
-                          event.activities[i].event_name,
-                          event.activities[i].event_day && 'Day ' + event.activities[i].event_day,
-                          new Date(event.activities[i].opens).toLocaleString(),
+                          days[i].event_name,
+                          days[i].event_day && 'Day ' + days[i].event_day,
+                          new Date(days[i].opens).toLocaleString(),
                         ]
                           .filter(Boolean)
                           .join(' · ')
                       : 'Day ' + (i + 1)}
                   </small>
-                  {event.activities[i] ? m : 'To be announced'}
-                  {event.activities[i]?.closes && (
-                    <small>Submit by {new Date(event.activities[i].closes!).toLocaleString()}</small>
+                  {m}
+                  {days[i]?.closes && (
+                    <small>Submit by {new Date(days[i].closes!).toLocaleString()}</small>
                   )}
                 </span>
                 <ChevronRight size={17} />
@@ -370,10 +377,7 @@ function Leaderboard({ event }: { event: LiveEvent }) {
   )
 }
 export default function Public({ page, event }: { page: string; event: LiveEvent }) {
-  const missions = Array.from(
-    { length: Math.max(5, event.activities.length) },
-    (_, i) => event.activities[i]?.title || 'Mission ' + (i + 1),
-  )
+  const missions = Array.from({ length: 5 }, (_, i) => missionFor(event, i + 1).title)
   switch (page) {
     case 'about':
       return <About />

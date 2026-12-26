@@ -1,3 +1,4 @@
+import { opening } from '../../../lib/opening'
 import ExcelJS from 'exceljs'
 import type { NextRequest } from 'next/server'
 import { current } from '../../../lib/store'
@@ -50,7 +51,7 @@ export async function GET(req: NextRequest) {
     opens: number
     closes: number | null
   }>(
-    'SELECT a.id,title,u.admission AS target,duration,fast,base,bonus,opens,closes,event_name,event_day FROM sliegh.activities a LEFT JOIN sliegh.users u ON u.id=a.target ORDER BY opens,a.id',
+    `SELECT a.id,title,u.admission AS target,duration,fast,base,bonus,${opening} AS opens,closes,event_name,event_day FROM sliegh.activities a LEFT JOIN sliegh.users u ON u.id=a.target ORDER BY opens,a.id`,
   )
   const runs =
     await rows<Attempt>(`SELECT r.owner,r.activity,r.started,r.submitted,r.deadline,r.points,r.answer,r.verdict,u.name AS reviewer,f.name AS filename

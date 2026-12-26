@@ -148,7 +148,7 @@ export async function POST(req: NextRequest) {
     if (!input || input.length > 254) return error('Enter your email or admission number.')
     const email = input.includes('@')
     const key = email ? input.toLowerCase() : input.toUpperCase()
-    await rows('DELETE FROM sliegh.attempts WHERE untilTime<=?', Date.now())
+    await rows('DELETE FROM sliegh.attempts WHERE count>0 AND untilTime<=?', Date.now())
     const attempt = await one(
       'INSERT INTO sliegh.attempts VALUES(?,1,?) ON CONFLICT(identifier) DO UPDATE SET count=attempts.count+1 RETURNING count',
       key,

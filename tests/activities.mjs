@@ -131,6 +131,11 @@ export async function checkActivities(baseURL, path) {
     await player.post(submit, 409)
     const future = await publish({ opens: new Date(Date.now() + 3600000).toISOString() })
     await player.post({ ...start, id: future }, 409)
+    const release = { action: 'release', id: future }
+    await player.post(release, 403)
+    await admin.post(release)
+    await admin.post(release, 409)
+    assert((await player.get()).activities.find(a => a.id === future).opens <= Date.now())
 
     // Move only the test attempt timestamps, avoiding real-time waits.
     const timed = async (elapsed, late) => {
