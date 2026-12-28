@@ -40,6 +40,7 @@ type Review = Run & {
 }
 type State = {
   heistKey: string
+  pixelKey: string
   arenaKey: string
   quizTemplate?: Bank
   admin: boolean
@@ -266,6 +267,7 @@ export default function Activities({
   const [message, say] = useState('')
   const [scheduled, schedule] = useState(false)
   const [kind, quizMode] = useState('standard')
+  const pixel = kind === 'pixel'
   const heist = kind === 'heist'
   const arena = kind === 'arena',
     quiz = kind !== 'standard'
@@ -437,13 +439,14 @@ export default function Activities({
                   min="1"
                   max="366"
                   required
-                  defaultValue={heist ? 3 : arena ? 2 : 1}
+                  defaultValue={pixel ? 4 : heist ? 3 : arena ? 2 : 1}
                 />
               </label>
               <label className="span">
                 Activity type
                 <select name="kind" value={kind} onChange={(e) => quizMode(e.target.value)}>
                   <option value="standard">Standard response</option>
+                  <option value="pixel">Prompt to Pixel</option>
                   <option value="heist">The Digital Heist</option>
                   <option value="arena">Algorithm Arena</option>
                   <option value="human-ai">Human vs AI</option>
@@ -454,7 +457,15 @@ export default function Activities({
                 <input
                   key={kind}
                   defaultValue={
-                    heist ? 'The Digital Heist' : arena ? 'Algorithm Arena' : quiz ? 'Human vs AI' : ''
+                    pixel
+                      ? 'Prompt to Pixel'
+                      : heist
+                        ? 'The Digital Heist'
+                        : arena
+                          ? 'Algorithm Arena'
+                          : quiz
+                            ? 'Human vs AI'
+                            : ''
                   }
                   name="title"
                   required
@@ -466,13 +477,15 @@ export default function Activities({
                 <textarea
                   key={kind}
                   defaultValue={
-                    heist
-                      ? 'Type your answer to Question 1 in CAPITAL LETTERS only. Select one answer for each remaining question.'
-                      : arena
-                        ? 'Choose one answer per puzzle. Review all five before submitting.'
-                        : quiz
-                          ? 'Decide whether each passage and photo was created by a human or AI. Work independently, without search tools. Review all ten before submitting.'
-                          : ''
+                    pixel
+                      ? 'Imagine it. Prompt it. Create it. Choose the best answer for each of five questions. No external tools needed. You have five minutes. Faster completion breaks ties.'
+                      : heist
+                        ? 'Type your answer to Question 1 in CAPITAL LETTERS only. Select one answer for each remaining question.'
+                        : arena
+                          ? 'Choose one answer per puzzle. Review all five before submitting.'
+                          : quiz
+                            ? 'Decide whether each passage and photo was created by a human or AI. Work independently, without search tools. Review all ten before submitting.'
+                            : ''
                   }
                   name="instructions"
                   rows={4}
@@ -491,7 +504,9 @@ export default function Activities({
                   ))}
                 </select>
               </label>
-              {heist ? (
+              {pixel ? (
+                <ArenaEditor pixel answers={state.pixelKey} />
+              ) : heist ? (
                 <HeistEditor answer={state.heistKey} />
               ) : arena ? (
                 <ArenaEditor answers={state.arenaKey} />
@@ -679,7 +694,8 @@ function Participant({ state, now, busy, submit, user }: Controls & { user: Acco
       {!state.activities.length && <p>Your organizer hasn’t assigned any activities yet.</p>}
       {state.activities.map((a) => {
         const isHeist = a.grading === 'The Digital Heist'
-        const isArena = isHeist || a.grading === 'Algorithm Arena'
+        const isPixel = a.grading === 'Prompt to Pixel'
+        const isArena = isPixel || isHeist || a.grading === 'Algorithm Arena'
         const isQuiz = isArena || a.grading === 'Human vs AI'
         const phase =
           status(a, now) ||
@@ -693,7 +709,13 @@ function Participant({ state, now, busy, submit, user }: Controls & { user: Acco
             </div>
             <small>
               {a.grading} · {a.duration / 60000} min ·{' '}
-              {isArena ? '5 × 20 pts' : isQuiz ? '10 × 10 pts' : a.base + ' pts + ' + a.bonus + ' bonus'}
+              {isPixel
+                ? '5 × 10 pts'
+                : isArena
+                  ? '5 × 20 pts'
+                  : isQuiz
+                    ? '10 × 10 pts'
+                    : a.base + ' pts + ' + a.bonus + ' bonus'}
             </small>
             <small>
               {a.event_name} {a.event_day && '· Day ' + a.event_day}
@@ -708,7 +730,11 @@ function Participant({ state, now, busy, submit, user }: Controls & { user: Acco
               <>
                 <p>
                   {isQuiz ? (
-                    'One attempt. The hour starts when you press Start. Work alone without search tools.'
+                    isPixel ? (
+                      'One attempt. Five minutes from Start. Faster completion breaks ties.'
+                    ) : (
+                      'One attempt. The hour starts when you press Start. Work alone without search tools.'
+                    )
                   ) : (
                     <>
                       Finish within {a.fast / 60000} min for the bonus. After that, points decrease until
@@ -745,6 +771,7 @@ function Participant({ state, now, busy, submit, user }: Controls & { user: Acco
                   />
                 ) : isArena ? (
                   <Arena
+                    pixel={isPixel}
                     key={a.started}
                     storage={['arena', state.admission, a.id, a.started].join(':')}
                     busy={busy}
@@ -791,8 +818,13 @@ function Participant({ state, now, busy, submit, user }: Controls & { user: Acco
               <p>
                 {isQuiz ? (
                   <strong role="status">
-                    Hooray, you did it! {isArena ? a.points / 20 + '/5' : a.points / 10 + '/10'} correct
-                    · {a.points} points added to your account.
+                    Hooray, you did it!{' '}
+                    {isPixel
+                      ? a.points / 10 + '/5'
+                      : isArena
+                        ? a.points / 20 + '/5'
+                        : a.points / 10 + '/10'}{' '}
+                    correct · {a.points} points added to your account.
                   </strong>
                 ) : (
                   <>+{a.points} points · </>

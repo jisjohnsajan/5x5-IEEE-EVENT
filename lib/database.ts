@@ -17,6 +17,8 @@ function sqlite() {
 CREATE TABLE IF NOT EXISTS users(
  id INTEGER PRIMARY KEY, name TEXT NOT NULL, admission TEXT UNIQUE NOT NULL,
  vml TEXT, email TEXT UNIQUE NOT NULL, phone TEXT NOT NULL, password TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS password_resets(
+ owner INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,token TEXT UNIQUE NOT NULL,expires BIGINT NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions(
  token TEXT PRIMARY KEY, owner INTEGER REFERENCES users(id), expires BIGINT NOT NULL);
 CREATE TABLE IF NOT EXISTS files(
@@ -97,6 +99,29 @@ export async function rows<T = Record<string, unknown>>(sql: string, ...params: 
 }
 export async function one<T = Record<string, unknown>>(sql: string, ...params: Param[]) {
   return (await rows<T>(sql, ...params))[0] as T | undefined
+}
+export async function consumeReset(token: string, hash: string) {
+  if (process.env.SUPABASE_DB_URL)
+    return (await one<{ ok: boolean }>('SELECT sliegh.consume_reset(?,?) AS ok', token, hash))?.ok
+  const db = sqlite()
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const row = db
+      .prepare('DELETE FROM password_resets WHERE token=? AND expires>? RETURNING owner')
+      .get(token, Date.now())
+    if (row) {
+      db.prepare('UPDATE users SET password=? WHERE id=?').run(hash, row.owner)
+      db.prepare('DELETE FROM sessions WHERE owner=?').run(row.owner)
+      db.prepare(
+        'DELETE FROM attempts WHERE identifier IN (SELECT admission FROM users WHERE id=? UNION SELECT email FROM users WHERE id=?)',
+      ).run(row.owner, row.owner)
+    }
+    db.exec('COMMIT')
+    return !!row
+  } catch (err) {
+    db.exec('ROLLBACK')
+    throw err
+  }
 }
 export async function changeRole(
   action: 'promote' | 'demote',

@@ -629,3 +629,20 @@ html:has(dialog[open]) main * {
   letter-spacing: 1px;
 }
 .arena .clue {gap: 12px; margin-block: 12px}
+
+.pixelLab,.pixelTerminal{min-width:0;background:radial-gradient(ellipse at top right,#43216b,#160e29 68%);border:1px solid #af83ff70;border-radius:16px;padding:12px;color:#faf6ff}
+.pixelLab .pixelTerminal{background:none;border:0;padding:0}
+.tasks .pixelTerminal small{display:flex;align-items:center;gap:5px;font:600 11px monospace;letter-spacing:1px;color:#9aeeff}
+.pixelTerminal blockquote{font:14px/1.55 monospace;padding:12px;border-left:3px solid #c492ff;background:#0d091e;border-radius:4px}
+.pixelTerminal blockquote small{margin-bottom:8px}
+.pixelArt{width:100%;border-radius:10px;height:auto}
+.pixelImages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pixelImages img{aspect-ratio:1}
+.pixelLab .quizOptions:not(.pixelImages){grid-template-columns:1fr}
+.portal .pixelLab.humanQuiz .quizOptions button{background:#211438;border-color:#9062ce;color:white;text-align:left;padding:10px;justify-content:flex-start;gap:10px;line-height:1.4}
+.portal .pixelLab.humanQuiz .pixelImages button{position:relative;padding:3px}
+.pixelLab .quizOptions span{border-radius:50%;background:#351458;min-width:25px;text-align:center;color:white;line-height:25px}
+.pixelImages span{position:absolute;top:6px;left:6px}
+.portal .pixelLab.humanQuiz .quizOptions button[aria-pressed=true]{background:#562789;outline:2px solid #89ecff}
+@media(prefers-reduced-motion:no-preference){.pixelLab .pixelTerminal{animation:pixelReveal .25s ease-out}}
+@keyframes pixelReveal{from{opacity:.45;transform:translateY(4px)}}

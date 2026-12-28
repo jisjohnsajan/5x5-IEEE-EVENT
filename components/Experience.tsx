@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import Home from './Home'
 import Header from './Header'
+import Recovery from './Recovery'
 import Public, { missionFor } from './Public'
 import Activities from './Activities'
 import { useEvent } from './data'
@@ -35,6 +36,7 @@ type Profile = {
 export default function Experience() {
   const { event, update } = useEvent()
   const [user, setUser] = useState<Profile | null>(null)
+  const [resetToken, saveToken] = useState('')
   const [mode, setMode] = useState('')
   const [message, report] = useState('')
   const [busy, setBusy] = useState(false)
@@ -68,6 +70,13 @@ export default function Experience() {
     refresh()
     function openHash() {
       const hash = location.hash
+      if (hash.startsWith('#reset=')) {
+        saveToken(hash.slice(7))
+        history.replaceState(null, '', location.pathname + location.search)
+        report('')
+        setMode('reset')
+        return
+      }
       if (hash === '#login' || hash === '#register') setMode(hash.slice(1))
     }
     openHash()
@@ -146,6 +155,7 @@ export default function Experience() {
     'Decide whether each of five passages and five photos was created by a human or AI. Each correct answer earns 10 points.',
     'Solve five logic and algorithm puzzles. Choose one answer per puzzle. Each correct answer earns 20 points.',
     'Type your first answer in CAPITAL LETTERS only. Select one answer for each of the remaining four security puzzles. Each correct answer earns 20 points.',
+    'Imagine it. Prompt it. Create it. Match images to prompts and spot conflicting details. Five questions, 10 points each. Faster completion breaks ties. No external tools needed.',
   ][day - 1]
   return (
     <>
@@ -200,14 +210,29 @@ export default function Experience() {
             <div className="eyebrow">
               <Snowflake size={16} /> IEEE 5×5 · SLEIGH THE CODE
             </div>
-            {day ? (
+            {mode === 'forgot' || mode === 'reset' ? (
+              <Recovery
+                key={mode}
+                token={mode === 'reset' ? resetToken : ''}
+                back={(success) => {
+                  saveToken('')
+                  if (success) {
+                    version.current++
+                    setLoading(false)
+                    setUser(null)
+                  }
+                  report(success ? 'Password updated. Sign in with your new password.' : '')
+                  setMode('login')
+                }}
+              />
+            ) : day ? (
               <>
                 <h2 id="dialogTitle">{missionFor(event, day).title || 'Day ' + day}</h2>
                 <p>{guide || 'Instructions will appear when the organizer announces this mission.'}</p>
                 {guide && (
                   <p>
-                    One attempt · 60 minutes from Start. Review all answers before submitting. The event
-                    deadline applies even if your timer has time left.
+                    One attempt · {day === 4 ? 5 : 60} minutes from Start. Review all answers before
+                    submitting. The event deadline applies even if your timer has time left.
                   </p>
                 )}
                 <p>
@@ -352,6 +377,20 @@ export default function Experience() {
                   </button>
                 </form>
                 <p>
+                  {!register && (
+                    <>
+                      <button
+                        disabled={busy}
+                        onClick={() => {
+                          report('')
+                          setMode('forgot')
+                        }}
+                      >
+                        Forgot password?
+                      </button>
+                      <br />
+                    </>
+                  )}
                   {register ? 'Already registered?' : 'New to Sleigh The Code?'}{' '}
                   <button
                     disabled={busy}

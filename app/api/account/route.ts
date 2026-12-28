@@ -1,8 +1,16 @@
-import { one, rows } from '../../../lib/database'
+import { one, rows, consumeReset } from '../../../lib/database'
 import { maxFileBytes, uploadMB } from '../../../lib/uploads'
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, after } from 'next/server'
 import { randomBytes } from 'node:crypto'
-import { current, digest, matches, participantInvite, passwordHash, profile, type Account } from '../../../lib/store'
+import {
+  current,
+  digest,
+  matches,
+  participantInvite,
+  passwordHash,
+  profile,
+  type Account,
+} from '../../../lib/store'
 import { credentials, upload } from '../../../lib/drive'
 
 export const runtime = 'nodejs'
@@ -98,8 +106,73 @@ export async function POST(req: NextRequest) {
     return reply(await profile(owner))
   }
   const field = (key: string) => String(form.get(key) ?? '').trim()
+  if (action === 'forgot') {
+    const email = field('email').toLowerCase()
+    if (email.length > 254 || !/^\S+@[^@\s]+\.[^@\s]+$/.test(email))
+      return error('Enter a valid email address.')
+    const key = process.env.RESEND_API_KEY,
+      from = process.env.RESET_EMAIL_FROM
+    if (!key || !from)
+      return error('Password reset email is unavailable. Please contact an organizer.', 503)
+    after(async () => {
+      const raw = randomBytes(32).toString('hex'),
+        hashed = digest(raw)
+      try {
+        const saved = await one<{ owner: number }>(
+          `INSERT INTO sliegh.password_resets(owner,token,expires)
+ SELECT id,?,? FROM sliegh.users WHERE email=?
+ ON CONFLICT(owner) DO UPDATE SET token=excluded.token,expires=excluded.expires
+ WHERE password_resets.expires<=? RETURNING owner`,
+          hashed,
+          Date.now() + 900000,
+          email,
+          Date.now() + 840000,
+        )
+        if (!saved) return
+        const url = 'https://sleigh-the-code.vercel.app/#reset=' + raw
+        const result = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            from,
+            to: [email],
+            subject: 'Reset your Sleigh The Code password',
+            text:
+              'Use this link within 15 minutes to set a new password. If you did not request this, you can ignore this email.\n\n' +
+              url,
+          }),
+          signal: AbortSignal.timeout(10000),
+        })
+        if (!result.ok) throw Error('Email failed')
+      } catch {
+        console.error('Password reset delivery failed')
+        await rows('DELETE FROM sliegh.password_resets WHERE token=?', hashed)
+      }
+    })
+    return reply({ ok: true })
+  }
   const password = String(form.get('password') ?? '')
   if (!password.trim() || password.length > 256) return error('Enter a valid password.')
+  if (action === 'reset') {
+    const raw = field('token')
+    if (password.length < 8 || form.get('confirm') !== password)
+      return error('Use matching passwords of at least 8 characters.')
+    const invalid = () => error('This link is invalid or expired. Request a new link.')
+    if (!/^[a-f0-9]{64}$/.test(raw)) return invalid()
+    const hashed = digest(raw)
+    if (
+      !(await one(
+        'SELECT owner FROM sliegh.password_resets WHERE token=? AND expires>?',
+        hashed,
+        Date.now(),
+      ))
+    )
+      return invalid()
+    if (!(await consumeReset(hashed, await passwordHash(password)))) return invalid()
+    const response = reply({ ok: true })
+    response.cookies.delete(cookie)
+    return response
+  }
   let user: Account
   if (action === 'register') {
     const name = field('name'),
@@ -176,7 +249,13 @@ export async function POST(req: NextRequest) {
   )
   const response = reply(
     action === 'register'
-      ? { name: user.name, admission: user.admission, files: [], admin: false, whatsappGroup: participantInvite() }
+      ? {
+          name: user.name,
+          admission: user.admission,
+          files: [],
+          admin: false,
+          whatsappGroup: participantInvite(),
+        }
       : await profile(user),
   )
   response.cookies.set(cookie, session, {

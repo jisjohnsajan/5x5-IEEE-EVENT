@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { pixelQuestions, PixelPrompt, Output } from './Pixel'
 const questions = [
   ['Crack the Pattern', 'Find the missing number in the sequence.', ['82', '89', '93', '99']],
   [
@@ -133,25 +134,29 @@ function Prompt({ i }: { i: number }) {
     </div>
   )
 }
-export function ArenaEditor({ answers }: { answers: string }) {
+export function ArenaEditor({ answers, pixel = false }: { answers: string; pixel?: boolean }) {
   return (
     <div className="span">
       <p>
-        Five questions · 20 points each · One hour from Start. Set a deadline below or leave blank for
-        five days.
+        Five questions ·{' '}
+        {pixel
+          ? '10 points each · Five minutes from Start · Faster times break ties.'
+          : '20 points each · One hour from Start.'}{' '}
+        Set a deadline below or leave blank for five days.
       </p>
-      {questions.map(([name, , options], i) => (
+      {(pixel ? pixelQuestions : questions).map(([name, , options], i) => (
         <details key={name}>
           <summary>
             {i + 1} · {name}
           </summary>
-          <Prompt i={i} />
+          {pixel ? <PixelPrompt i={i} editor /> : <Prompt i={i} />}
           <label>
             Correct answer
-            <select name={'arena' + i} required defaultValue={answers[i]}>
+            <select name={'arena' + i} required defaultValue={answers[i] || ''}>
+              <option value="">Select answer</option>
               {options.map((v, j) => (
                 <option key={v} value={'ABCD'[j]}>
-                  {v}
+                  {pixel ? 'ABCD'[j] : v}
                 </option>
               ))}
             </select>
@@ -161,7 +166,15 @@ export function ArenaEditor({ answers }: { answers: string }) {
     </div>
   )
 }
-export function Arena({ storage, busy }: { storage: string; busy: boolean }) {
+export function Arena({
+  storage,
+  busy,
+  pixel = false,
+}: {
+  storage: string
+  busy: boolean
+  pixel?: boolean
+}) {
   const [answers, set] = useState(() => {
     try {
       const s = localStorage.getItem(storage)
@@ -171,7 +184,7 @@ export function Arena({ storage, busy }: { storage: string; busy: boolean }) {
   })
   const [i, go] = useState(Math.max(0, answers.indexOf('-')))
   return (
-    <div className="humanQuiz">
+    <div className={pixel ? 'humanQuiz pixelLab' : 'humanQuiz'}>
       <input type="hidden" name="answer" value={answers} />
       <div className="quizSteps" style={{ gridTemplateColumns: 'repeat(5,1fr)' }}>
         {[...answers].map((c, j) => (
@@ -187,9 +200,9 @@ export function Arena({ storage, busy }: { storage: string; busy: boolean }) {
           </button>
         ))}
       </div>
-      <Prompt i={i} />
-      <div className="quizOptions">
-        {questions[i][2].map((v, j) => {
+      {pixel ? <PixelPrompt key={i} i={i} /> : <Prompt i={i} />}
+      <div className={pixel && i === 1 ? 'quizOptions pixelImages' : 'quizOptions'}>
+        {(pixel ? pixelQuestions : questions)[i][2].map((v, j) => {
           const c = 'ABCD'[j]
           return (
             <button
@@ -204,7 +217,16 @@ export function Arena({ storage, busy }: { storage: string; busy: boolean }) {
                 } catch {}
               }}
             >
-              {c} · {v}
+              {pixel ? (
+                <>
+                  <span>{c}</span>
+                  {i === 1 ? <Output n={j + 1} alt={v} /> : v}
+                </>
+              ) : (
+                <>
+                  {c} · {v}
+                </>
+              )}
             </button>
           )
         })}
