@@ -130,7 +130,7 @@ function FAQ() {
 export function missionFor(event: LiveEvent, day: number) {
   const activity = event.activities.find((a) => a.event_day === day)
   const title =
-    ['Human vs AI', 'Algorithm Arena', 'Digital Heist', 'Prompt to Pixel'][day - 1] ??
+    ['Human vs AI', 'Algorithm Arena', 'Digital Heist', 'Prompt to Pixel', 'Glitch Hunt'][day - 1] ??
     activity?.title ??
     ''
   return { activity, title }

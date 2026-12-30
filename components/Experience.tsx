@@ -156,6 +156,7 @@ export default function Experience() {
     'Solve five logic and algorithm puzzles. Choose one answer per puzzle. Each correct answer earns 20 points.',
     'Type your first answer in CAPITAL LETTERS only. Select one answer for each of the remaining four security puzzles. Each correct answer earns 20 points.',
     'Imagine it. Prompt it. Create it. Match images to prompts and spot conflicting details. Five questions, 10 points each. Faster completion breaks ties. No external tools needed.',
+    'Spot the error. Fix the glitch. Master the tech. Ten questions, seven points each. No negative marking. Faster completion breaks ties.',
   ][day - 1]
   return (
     <>
@@ -231,8 +232,9 @@ export default function Experience() {
                 <p>{guide || 'Instructions will appear when the organizer announces this mission.'}</p>
                 {guide && (
                   <p>
-                    One attempt · {day === 4 ? 5 : 60} minutes from Start. Review all answers before
-                    submitting. The event deadline applies even if your timer has time left.
+                    One attempt · {day === 5 ? 8 : day === 4 ? 5 : 60} minutes from Start. Review all
+                    answers before submitting. The event deadline applies even if your timer has time
+                    left.
                   </p>
                 )}
                 <p>

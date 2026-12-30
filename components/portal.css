@@ -646,3 +646,12 @@ html:has(dialog[open]) main * {
 .portal .pixelLab.humanQuiz .quizOptions button[aria-pressed=true]{background:#562789;outline:2px solid #89ecff}
 @media(prefers-reduced-motion:no-preference){.pixelLab .pixelTerminal{animation:pixelReveal .25s ease-out}}
 @keyframes pixelReveal{from{opacity:.45;transform:translateY(4px)}}
+
+.glitchPrompt {min-width:0;color:#fff2da;padding-block:10px}
+.tasks .glitchPrompt small {display:block;color:#78eedb;font:600 12px/1.6 monospace;letter-spacing:.07em;margin-bottom:8px}
+.glitchPrompt :is(pre,svg,.receipt){display:block;width:100%;box-sizing:border-box;background:#0a1922;border:1px solid #58d4c555;border-radius:12px;padding:12px;color:#dcfbf5;font:14px/1.6 monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.glitchPrompt svg{max-width:400px;margin:auto;padding:4px;fill:#dcfbf5;text-anchor:middle;font:600 16px var(--sans)}
+.receipt div{display:flex;justify-content:space-between;gap:8px}
+.receipt div:last-child{border-top:1px dashed #58d4c577;margin-top:8px;padding-top:8px;color:var(--gold)}
+.glitchLab .quizOptions{grid-template-columns:1fr}
+.portal .glitchLab.humanQuiz .quizOptions button{justify-content:flex-start;text-align:left;padding:10px 12px;min-height:44px}

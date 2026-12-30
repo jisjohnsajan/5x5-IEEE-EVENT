@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { pixelQuestions, PixelPrompt, Output } from './Pixel'
+import { glitchQuestions, GlitchPrompt } from './Glitch'
 const questions = [
   ['Crack the Pattern', 'Find the missing number in the sequence.', ['82', '89', '93', '99']],
   [
@@ -134,22 +135,36 @@ function Prompt({ i }: { i: number }) {
     </div>
   )
 }
-export function ArenaEditor({ answers, pixel = false }: { answers: string; pixel?: boolean }) {
+export function ArenaEditor({
+  answers,
+  pixel = false,
+  glitch = false,
+}: {
+  answers: string
+  pixel?: boolean
+  glitch?: boolean
+}) {
   return (
     <div className="span">
       <p>
-        Five questions ·{' '}
-        {pixel
-          ? '10 points each · Five minutes from Start · Faster times break ties.'
-          : '20 points each · One hour from Start.'}{' '}
+        {glitch ? (
+          'Ten questions · 7 points each · Eight minutes from Start.'
+        ) : (
+          <>
+            Five questions ·{' '}
+            {pixel
+              ? '10 points each · Five minutes from Start · Faster times break ties.'
+              : '20 points each · One hour from Start.'}
+          </>
+        )}{' '}
         Set a deadline below or leave blank for five days.
       </p>
-      {(pixel ? pixelQuestions : questions).map(([name, , options], i) => (
+      {(glitch ? glitchQuestions : pixel ? pixelQuestions : questions).map(([name, , options], i) => (
         <details key={name}>
           <summary>
             {i + 1} · {name}
           </summary>
-          {pixel ? <PixelPrompt i={i} editor /> : <Prompt i={i} />}
+          {glitch ? <GlitchPrompt i={i} /> : pixel ? <PixelPrompt i={i} editor /> : <Prompt i={i} />}
           <label>
             Correct answer
             <select name={'arena' + i} required defaultValue={answers[i] || ''}>
@@ -169,22 +184,26 @@ export function ArenaEditor({ answers, pixel = false }: { answers: string; pixel
 export function Arena({
   storage,
   busy,
+  glitch = false,
   pixel = false,
 }: {
   storage: string
   busy: boolean
   pixel?: boolean
+  glitch?: boolean
 }) {
+  const bank = glitch ? glitchQuestions : pixel ? pixelQuestions : questions
+  const count = bank.length
   const [answers, set] = useState(() => {
     try {
       const s = localStorage.getItem(storage)
-      if (s && /^[A-D-]{5}$/.test(s)) return s
+      if (s && s.length === count && /^[A-D-]+$/.test(s)) return s
     } catch {}
-    return '-----'
+    return '-'.repeat(count)
   })
   const [i, go] = useState(Math.max(0, answers.indexOf('-')))
   return (
-    <div className={pixel ? 'humanQuiz pixelLab' : 'humanQuiz'}>
+    <div className={glitch ? 'humanQuiz glitchLab' : pixel ? 'humanQuiz pixelLab' : 'humanQuiz'}>
       <input type="hidden" name="answer" value={answers} />
       <div className="quizSteps" style={{ gridTemplateColumns: 'repeat(5,1fr)' }}>
         {[...answers].map((c, j) => (
@@ -200,9 +219,9 @@ export function Arena({
           </button>
         ))}
       </div>
-      {pixel ? <PixelPrompt key={i} i={i} /> : <Prompt i={i} />}
+      {glitch ? <GlitchPrompt i={i} /> : pixel ? <PixelPrompt key={i} i={i} /> : <Prompt i={i} />}
       <div className={pixel && i === 1 ? 'quizOptions pixelImages' : 'quizOptions'}>
-        {(pixel ? pixelQuestions : questions)[i][2].map((v, j) => {
+        {bank[i][2].map((v, j) => {
           const c = 'ABCD'[j]
           return (
             <button
@@ -235,13 +254,17 @@ export function Arena({
         <button type="button" disabled={!i} onClick={() => go(i - 1)}>
           ← Back
         </button>
-        {i < 4 || answers.includes('-') ? (
-          <button className="btn" type="button" onClick={() => go(i < 4 ? i + 1 : answers.indexOf('-'))}>
-            {i < 4 ? 'Next →' : 'Next unanswered'}
+        {i < count - 1 || answers.includes('-') ? (
+          <button
+            className="btn"
+            type="button"
+            onClick={() => go(i < count - 1 ? i + 1 : answers.indexOf('-'))}
+          >
+            {i < count - 1 ? 'Next →' : 'Next unanswered'}
           </button>
         ) : (
           <button key="finish" className="btn" type="submit" disabled={busy}>
-            Submit all 5
+            Submit all {count}
           </button>
         )}
       </div>

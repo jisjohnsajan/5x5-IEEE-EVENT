@@ -28,9 +28,10 @@ function template() {
 }
 const heistPrefix = 'heist:v1:'
 const heistPattern = /^[A-Z]{1,32}(\|[A-D]){4}$/
+const glitchPrefix = 'glitch:v1:'
 const pixelPrefix = 'pixel:v1:'
 const arenaPrefix = 'arena:v1:'
-const grading = `CASE WHEN a.solution LIKE 'pixel:v1:%' THEN 'Prompt to Pixel' WHEN a.solution LIKE 'heist:v1:%' THEN 'The Digital Heist' WHEN a.solution LIKE 'arena:v1:%' THEN 'Algorithm Arena' WHEN a.solution LIKE '${prefix}{%' THEN 'Human vs AI' WHEN a.solution IS NULL THEN 'Review' ELSE 'Automatic' END AS grading`
+const grading = `CASE WHEN a.solution LIKE 'glitch:v1:%' THEN 'Glitch Hunt' WHEN a.solution LIKE 'pixel:v1:%' THEN 'Prompt to Pixel' WHEN a.solution LIKE 'heist:v1:%' THEN 'The Digital Heist' WHEN a.solution LIKE 'arena:v1:%' THEN 'Algorithm Arena' WHEN a.solution LIKE '${prefix}{%' THEN 'Human vs AI' WHEN a.solution IS NULL THEN 'Review' ELSE 'Automatic' END AS grading`
 async function dashboard(user: User) {
   if (user.admin) {
     const [activities, runs, participants, history, admins] = await Promise.all([
@@ -59,6 +60,7 @@ async function dashboard(user: User) {
       admission: user.admission,
       activities,
       quizTemplate: template(),
+      glitchKey: process.env.GLITCH_KEY?.trim() || '',
       pixelKey: process.env.PIXEL_KEY?.trim() || '',
       arenaKey: process.env.ARENA_KEY?.trim() || '',
       heistKey: process.env.HEIST_KEY?.trim() || '||||',
@@ -91,7 +93,7 @@ async function dashboard(user: User) {
   }
   const activities = await rows(
     `SELECT ${publicFields},r.started,r.deadline,r.submitted,r.points,r.verdict,
- CASE WHEN r.started IS NOT NULL OR a.solution LIKE 'pixel:v1:%' OR a.solution LIKE 'arena:v1:%' OR a.solution LIKE 'heist:v1:%' OR a.solution LIKE 'human-ai:v1:%' THEN a.instructions ELSE NULL END AS instructions,
+ CASE WHEN r.started IS NOT NULL OR a.solution LIKE 'glitch:v1:%' OR a.solution LIKE 'pixel:v1:%' OR a.solution LIKE 'arena:v1:%' OR a.solution LIKE 'heist:v1:%' OR a.solution LIKE 'human-ai:v1:%' THEN a.instructions ELSE NULL END AS instructions,
  CASE WHEN r.verdict='running' AND r.deadline>=? AND a.solution LIKE '${prefix}{%' THEN a.solution END AS payload,
  ${grading}
  FROM sliegh.activities a LEFT JOIN sliegh.runs r ON r.activity=a.id AND r.owner=?
@@ -253,16 +255,17 @@ export async function POST(req: NextRequest) {
   }
   if (action === 'publish') {
     if (!user.admin) return fail('Organizer access required.', 403)
+    const glitch = field('kind') === 'glitch'
     const pixel = field('kind') === 'pixel'
-    const arena = pixel || field('kind') === 'arena'
+    const arena = glitch || pixel || field('kind') === 'arena'
     const heist = field('kind') === 'heist'
     const heistKey = Array.from({ length: 5 }, (_, i) => field('heist' + i)).join('|')
     if (heist && !heistPattern.test(heistKey)) return fail('Check all five answers.')
     const quiz = heist || arena || field('kind') === 'human-ai'
-    const arenaKey = Array.from({ length: 5 }, (_, i) => field('arena' + i))
+    const arenaKey = Array.from({ length: glitch ? 10 : 5 }, (_, i) => field('arena' + i))
       .map((v) => (/^[A-D]$/.test(v) ? v : '-'))
       .join('')
-    if (arena && arenaKey.includes('-')) return fail('Choose five correct answers.')
+    if (arena && arenaKey.includes('-')) return fail('Choose a correct answer for every question.')
     const texts = form.getAll('passage').map((v) => String(v).trim())
     const data = {
       texts,
@@ -277,7 +280,7 @@ export async function POST(req: NextRequest) {
       )
     if (
       !quiz &&
-      [prefix, pixelPrefix, arenaPrefix, heistPrefix].some((p) =>
+      [prefix, glitchPrefix, pixelPrefix, arenaPrefix, heistPrefix].some((p) =>
         field('solution').toLowerCase().startsWith(p),
       )
     )
@@ -287,14 +290,14 @@ export async function POST(req: NextRequest) {
       solution = heist
         ? heistPrefix + heistKey
         : arena
-          ? (pixel ? pixelPrefix : arenaPrefix) + arenaKey
+          ? (glitch ? glitchPrefix : pixel ? pixelPrefix : arenaPrefix) + arenaKey
           : quiz
             ? prefix + JSON.stringify(data)
             : field('solution'),
       target = field('target').toUpperCase()
-    const base = pixel ? 50 : quiz ? 100 : Number(field('base')),
+    const base = glitch ? 70 : pixel ? 50 : quiz ? 100 : Number(field('base')),
       bonus = quiz ? 0 : Number(field('bonus')),
-      duration = pixel ? 300000 : quiz ? 3600000 : Number(field('duration')) * 60000,
+      duration = glitch ? 480000 : pixel ? 300000 : quiz ? 3600000 : Number(field('duration')) * 60000,
       fast = quiz ? 60000 : Number(field('fast')) * 60000
     const opens = field('opens') ? Date.parse(field('opens')) : now,
       closes = field('closes') ? Date.parse(field('closes')) : quiz ? opens + 5 * 86400000 : null
@@ -433,9 +436,11 @@ export async function POST(req: NextRequest) {
     ? JSON.parse(rule.solution.slice(prefix.length))
     : null
   if (quiz && !/^[HA]{10}$/.test(answer)) return fail('Answer all ten questions.')
+  const glitch = rule.solution?.startsWith(glitchPrefix)
   const pixel = rule.solution?.startsWith(pixelPrefix)
-  const arena = pixel || rule.solution?.startsWith(arenaPrefix)
-  if (arena && !/^[A-D]{5}$/.test(answer)) return fail('Answer all five questions.')
+  const arena = glitch || pixel || rule.solution?.startsWith(arenaPrefix)
+  if (arena && !(glitch ? /^[A-D]{10}$/ : /^[A-D]{5}$/).test(answer))
+    return fail('Answer every question.')
   const heist = rule.solution?.startsWith(heistPrefix)
   if (heist && !heistPattern.test(answer))
     return fail('Enter a capitalized word and select four answers.')
@@ -448,7 +453,9 @@ export async function POST(req: NextRequest) {
           ? 'approved'
           : 'rejected'
   const expected = arena
-    ? rule.solution!.slice(pixel ? pixelPrefix.length : arenaPrefix.length)
+    ? rule.solution!.slice(
+        glitch ? glitchPrefix.length : pixel ? pixelPrefix.length : arenaPrefix.length,
+      )
     : quiz
       ? draw(quiz, user.id, id, run.started).key
       : ''
@@ -456,7 +463,7 @@ export async function POST(req: NextRequest) {
   const points = heist
     ? answer.split('|').filter((v, i) => v === key[i]).length * 20
     : arena || quiz
-      ? [...answer].filter((v, i) => expected[i] === v).length * (arena && !pixel ? 20 : 10)
+      ? [...answer].filter((v, i) => expected[i] === v).length * (glitch ? 7 : arena && !pixel ? 20 : 10)
       : verdict === 'rejected'
         ? 0
         : score(rule, now - run.started)
